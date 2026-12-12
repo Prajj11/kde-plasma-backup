@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "local.rice.rail-divider",
+    "Name": "Rail Divider",
+    "Description": "Separate groups of widgets on the left rail",
+    "Icon": "video-display",
+    "Version": "1.0",
+    "License": "MIT"
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

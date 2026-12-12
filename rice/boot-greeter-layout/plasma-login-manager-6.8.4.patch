@@ -1,0 +1,527 @@
+--- a/src/frontend/greeter/CMakeLists.txt
++++ b/src/frontend/greeter/CMakeLists.txt
+@@ -32,6 +32,8 @@
+     SOURCES
+     qml/Main.qml
+     qml/Login.qml
++    qml/PixelClock.qml
++    qml/SignInLayout.qml
+     qml/SessionButton.qml
+     qml/KeyboardButton.qml
+     qml/GreeterState.qml
+--- a/src/frontend/greeter/qml/Main.qml
++++ b/src/frontend/greeter/qml/Main.qml
+@@ -8,7 +8,6 @@
+ import QtQuick
+ import QtQuick.Layouts
+ import QtQuick.Controls as QQC2
+-import Qt5Compat.GraphicalEffects
+ 
+ import org.kde.kirigami as Kirigami
+ import org.kde.breeze.components as BreezeComponents
+@@ -75,40 +74,57 @@
+         onPressed: PlasmaLogin.GreeterState.activateWindow(Window.window);
+         onPositionChanged: PlasmaLogin.GreeterState.activateWindow(Window.window);
+ 
+-        DropShadow {
+-            id: clockShadow
+-            anchors.fill: clock
+-            source: clock
+-            visible: !softwareRendering && clock.visible
+-            radius: 7
+-            verticalOffset: 0.8
+-            samples: 15
+-            spread: 0.2
+-            color: Qt.rgba(0, 0, 0, 0.7)
+-            opacity: loginScreenRoot.uiVisible ? 0 : 1
+-            Behavior on opacity {
+-                OpacityAnimator {
+-                    duration: Kirigami.Units.veryLongDuration * 2
+-                    easing.type: Easing.InOutQuad
+-                }
+-            }
+-        }
+-
+-        BreezeComponents.Clock {
+-            id: clock
+-            property Item shadow: clockShadow
+-            visible: y > 0 && Settings.showClock
+-            anchors.horizontalCenter: parent.horizontalCenter
+-            y: (userListComponent.userList.y + mainStack.y)/2 - height/2
+-            Layout.alignment: Qt.AlignBaseline
++        readonly property int edgeMargin: Math.max(24, Math.min(76, Math.round(width * 0.04)))
++        property string pendingPower: ""
++
++        onUiVisibleChanged: if (!uiVisible) pendingPower = ""
++
++        function requestPower(action) {
++            if (pendingPower !== action) {
++                pendingPower = action
++                powerConfirmation.restart()
++                return
++            }
++            pendingPower = ""
++            powerConfirmation.stop()
++            PlasmaLogin.GreeterState.clearPasswords()
++            if (action === "restart")
++                PlasmaLogin.SessionManagement.requestReboot(PlasmaLogin.SessionManagement.ConfirmationMode.Skip)
++            else
++                PlasmaLogin.SessionManagement.requestShutdown(PlasmaLogin.SessionManagement.ConfirmationMode.Skip)
++        }
++
++        Timer {
++            id: powerConfirmation
++            interval: 6500
++            onTriggered: loginScreenRoot.pendingPower = ""
++        }
++
++        Rectangle {
++            anchors.fill: parent
++            gradient: Gradient {
++                GradientStop { position: 0.0; color: "#390b161c" }
++                GradientStop { position: 0.34; color: "#00101a20" }
++                GradientStop { position: 0.55; color: "#00101a20" }
++                GradientStop { position: 1.0; color: "#e3091014" }
++            }
++        }
++
++        PixelClock {
++            anchors.top: parent.top
++            anchors.right: parent.right
++            anchors.margins: loginScreenRoot.edgeMargin
++            pixel: Math.max(5, Math.min(13, Math.floor(parent.width / 144)))
+         }
+ 
+         QQC2.StackView {
+             id: mainStack
+             anchors.left: parent.left
+-            anchors.right: parent.right
+-
+-            height: root.height + Kirigami.Units.gridUnit * 3
++            anchors.leftMargin: loginScreenRoot.edgeMargin
++            anchors.bottom: powerRow.top
++            anchors.bottomMargin: 12
++            width: Math.min(460, parent.width - 2 * loginScreenRoot.edgeMargin)
++            height: Math.min(525, Math.max(370, root.height * 0.45))
+ 
+             hoverEnabled: true
+ 
+@@ -192,18 +208,6 @@
+                         }
+                     },
+                     BreezeComponents.ActionButton {
+-                        icon.name: "system-reboot"
+-                        text: i18nd("plasma_login", "Restart")
+-                        visible: PlasmaLogin.SessionManagement.canReboot
+-                        onClicked: PlasmaLogin.SessionManagement.requestReboot(PlasmaLogin.SessionManagement.ConfirmationMode.Skip)
+-                    },
+-                    BreezeComponents.ActionButton {
+-                        icon.name: "system-shutdown"
+-                        text: i18nd("plasma_login", "Shut Down")
+-                        visible: PlasmaLogin.SessionManagement.canShutdown
+-                        onClicked: PlasmaLogin.SessionManagement.requestShutdown(PlasmaLogin.SessionManagement.ConfirmationMode.Skip)
+-                    },
+-                    BreezeComponents.ActionButton {
+                         icon.name: "system-user-prompt"
+                         text: i18ndc("plasma_login", "For switching to a username and password prompt", "Other…")
+                         onClicked: PlasmaLogin.GreeterState.loginState = PlasmaLogin.GreeterState.LoginState.UserPrompt
+@@ -331,23 +335,55 @@
+                         }
+                     },
+                     BreezeComponents.ActionButton {
+-                        icon.name: "system-reboot"
+-                        text: i18nd("plasma_login", "Restart")
+-                        visible: PlasmaLogin.SessionManagement.canReboot
+-                        onClicked: PlasmaLogin.SessionManagement.requestReboot(PlasmaLogin.SessionManagement.ConfirmationMode.Skip)
+-                    },
+-                    BreezeComponents.ActionButton {
+-                        icon.name: "system-shutdown"
+-                        text: i18nd("plasma_login", "Shut Down")
+-                        visible: PlasmaLogin.SessionManagement.canShutdown
+-                        onClicked: PlasmaLogin.SessionManagement.requestShutdown(PlasmaLogin.SessionManagement.ConfirmationMode.Skip)
+-                    },
+-                    BreezeComponents.ActionButton {
+                         icon.name: "system-user-list"
+                         text: i18nd("plasma_login", "List Users")
+                         onClicked: PlasmaLogin.GreeterState.loginState = PlasmaLogin.GreeterState.LoginState.UserList
+                     }
+                 ]
++            }
++        }
++
++        RowLayout {
++            id: powerRow
++            anchors.left: parent.left
++            anchors.leftMargin: loginScreenRoot.edgeMargin
++            anchors.bottom: parent.bottom
++            anchors.bottomMargin: loginScreenRoot.edgeMargin
++                + (Keyboards.KWinVirtualKeyboard.visible ? Math.round(parent.height * 0.31) : 0)
++            spacing: 9
++            visible: loginScreenRoot.uiVisible
++            enabled: mainStack.enabled
++
++            PowerButton {
++                text: loginScreenRoot.pendingPower === "shutdown" ? i18nd("plasma_login", "Confirm shutdown") : i18nd("plasma_login", "Shut Down")
++                visible: PlasmaLogin.SessionManagement.canShutdown
++                onClicked: loginScreenRoot.requestPower("shutdown")
++            }
++            PowerButton {
++                text: loginScreenRoot.pendingPower === "restart" ? i18nd("plasma_login", "Confirm restart") : i18nd("plasma_login", "Restart")
++                visible: PlasmaLogin.SessionManagement.canReboot
++                onClicked: loginScreenRoot.requestPower("restart")
++            }
++        }
++
++        component PowerButton: QQC2.Button {
++            id: button
++            padding: 10
++            horizontalPadding: 15
++            implicitHeight: 38
++            contentItem: Text {
++                text: button.text
++                horizontalAlignment: Text.AlignHCenter
++                verticalAlignment: Text.AlignVCenter
++                color: "#f0fafb"
++                font.family: "Monospace"
++                font.pixelSize: 13
++                font.bold: true
++            }
++            background: Rectangle {
++                radius: 4
++                color: button.hovered || button.visualFocus ? "#df28434b" : "#b21a282d"
++                border.color: button.visualFocus ? "#75e2d9" : "#7795a1"
+             }
+         }
+ 
+--- a/src/frontend/greeter/qml/Login.qml
++++ b/src/frontend/greeter/qml/Login.qml
+@@ -17,7 +17,7 @@
+ 
+ import org.kde.plasma.login as PlasmaLogin
+ 
+-SessionManagementScreen {
++SignInLayout {
+     id: root
+     property Item mainPasswordBox: passwordBox
+ 
+@@ -94,13 +94,29 @@
+         }
+     }
+ 
+-    RowLayout {
++    ColumnLayout {
+         Layout.fillWidth: true
++        spacing: 7
+ 
+         PlasmaExtras.PasswordField {
+             id: passwordBox
+-            font.pointSize: fontSize + 1
++            font.family: "Monospace"
++            font.pixelSize: 17
++            color: "#f5fcfc"
++            placeholderTextColor: "#e1ecec"
+             Layout.fillWidth: true
++            Layout.preferredHeight: 44
++            background: Rectangle {
++                color: "#a7112026"
++                radius: 4
++                Rectangle {
++                    anchors.left: parent.left
++                    anchors.right: parent.right
++                    anchors.bottom: parent.bottom
++                    height: 2
++                    color: passwordBox.activeFocus ? "#f1a975" : "#93a2a5"
++                }
++            }
+ 
+             placeholderText: i18nd("plasma_login", "Password")
+             focus: !showUsernamePrompt
+@@ -143,12 +159,26 @@
+         PlasmaComponents3.Button {
+             id: loginButton
+             Accessible.name: i18nd("plasma_login", "Log In")
+-            Layout.preferredHeight: passwordBox.implicitHeight
+-            Layout.preferredWidth: text.length === 0 ? loginButton.Layout.preferredHeight : -1
+-
+-            icon.name: text.length === 0 ? (root.LayoutMirroring.enabled ? "go-previous" : "go-next") : ""
+-
+-            text: root.showUsernamePrompt || userList.currentItem.needsPassword ? "" : i18n("Log In")
++            Layout.preferredHeight: 41
++            Layout.preferredWidth: 148
++            Layout.alignment: Qt.AlignLeft
++            text: i18nd("plasma_login", "Log In")
++
++            contentItem: Text {
++                text: loginButton.text.toUpperCase()
++                color: "#102c31"
++                horizontalAlignment: Text.AlignHCenter
++                verticalAlignment: Text.AlignVCenter
++                font.family: "Monospace"
++                font.pixelSize: 13
++                font.bold: true
++                font.letterSpacing: 1
++            }
++            background: Rectangle {
++                radius: 4
++                color: loginButton.hovered || loginButton.visualFocus ? "#98fff0" : "#68dcd2"
++                border.color: loginButton.visualFocus ? "#e4fffa" : "transparent"
++            }
+             onClicked: startLogin()
+             Keys.onEnterPressed: clicked()
+             Keys.onReturnPressed: clicked()
+--- /dev/null
++++ b/src/frontend/greeter/qml/PixelClock.qml
+@@ -0,0 +1,62 @@
++import QtQuick
++import QtQuick.Layouts
++import org.kde.plasma.clock as PlasmaClock
++
++ColumnLayout {
++    id: clock
++    property real pixel: 9
++    spacing: 12
++
++    readonly property var glyphs: {
++        "0": [14,17,19,21,25,17,14], "1": [4,12,4,4,4,4,14],
++        "2": [14,17,1,2,4,8,31], "3": [30,1,1,14,1,1,30],
++        "4": [2,6,10,18,31,2,2], "5": [31,16,16,30,1,1,30],
++        "6": [6,8,16,30,17,17,14], "7": [31,1,2,4,8,8,8],
++        "8": [14,17,17,14,17,17,14], "9": [14,17,17,15,1,2,12],
++        ":": [0,0,4,4,0,4,4]
++    }
++
++    PlasmaClock.Clock { id: timeSource }
++
++    Text {
++        Layout.alignment: Qt.AlignRight
++        text: Qt.formatDate(timeSource.dateTime, "dddd, MMMM d").toUpperCase()
++        color: "#e7fbfb"
++        style: Text.Outline
++        styleColor: "#3c101b21"
++        font.family: "Monospace"
++        font.pixelSize: 14
++        font.letterSpacing: 3
++        font.bold: true
++    }
++
++    Row {
++        Layout.alignment: Qt.AlignRight
++        spacing: clock.pixel
++        Accessible.name: Qt.formatTime(timeSource.dateTime, "hh:mm")
++
++        Repeater {
++            model: Qt.formatTime(timeSource.dateTime, "hh:mm").split("")
++            Item {
++                id: digit
++                required property string modelData
++                readonly property var pattern: clock.glyphs[modelData] || []
++                width: clock.pixel * (modelData === ":" ? 3 : 5)
++                height: clock.pixel * 7
++
++                Repeater {
++                    model: 35
++                    Item {
++                        required property int index
++                        readonly property int column: index % 5
++                        visible: (digit.pattern[Math.floor(index / 5)] & (1 << (4 - column))) !== 0
++                        x: (column - (digit.modelData === ":" ? 1 : 0)) * clock.pixel
++                        y: Math.floor(index / 5) * clock.pixel
++                        Rectangle { x: 2; y: 3; width: clock.pixel; height: clock.pixel; color: "#990b151a" }
++                        Rectangle { width: clock.pixel; height: clock.pixel; color: "#f4fbf8" }
++                    }
++                }
++            }
++        }
++    }
++}
+--- /dev/null
++++ b/src/frontend/greeter/qml/SignInLayout.qml
+@@ -0,0 +1,188 @@
++/*
++    SPDX-FileCopyrightText: 2016 David Edmundson <davidedmundson@kde.org>
++
++    SPDX-License-Identifier: LGPL-2.0-or-later
++*/
++
++import QtQuick
++
++import QtQuick.Layouts
++
++import org.kde.plasma.components as PlasmaComponents3
++import org.kde.kirigami as Kirigami
++import org.kde.breeze.components
++
++FocusScope {
++    id: root
++
++    /*
++     * Any message to be displayed to the user, visible above the text fields
++     */
++    property alias notificationMessage: notificationsLabel.text
++
++    /*
++     * A list of Items (typically ActionButtons) to be shown in a Row beneath the prompts
++     */
++    property alias actionItems: actionItemsLayout.children
++
++    /*
++     * Whether to show or hide the list of action items as a whole.
++     */
++    property alias actionItemsVisible: actionItemsLayout.visible
++
++    /*
++     * A model with a list of users to show in the view.
++     * There are different implementations in sddm greeter (UserModel) and
++     * KScreenLocker (SessionsModel), so some roles will be missing.
++     *
++     * type: {
++     *  name: string,
++     *  realName: string,
++     *  homeDir: string,
++     *  icon: string,
++     *  iconName?: string,
++     *  needsPassword?: bool,
++     *  displayNumber?: string,
++     *  vtNumber?: int,
++     *  session?: string
++     *  isTty?: bool,
++     * }
++     */
++    property alias userListModel: userListView.model
++
++    /*
++     * Self explanatory
++     */
++    property alias userListCurrentIndex: userListView.currentIndex
++    property alias userListCurrentItem: userListView.currentItem
++    property bool showUserList: true
++
++    property alias userList: userListView
++
++    property real fontSize: Kirigami.Theme.defaultFont.pointSize + 2
++
++    /*
++     * The item used to indicate the type of authentication required, e.g. a password or fingerprint icon.
++     */
++    property Item authenticationTypeItem: null
++
++    default property alias _children: innerLayout.children
++
++    signal userSelected()
++
++    function playHighlightAnimation() {
++        bounceAnimation.start();
++    }
++
++    // FIXME: move this component into a layout, rather than abusing
++    // anchors and implicitly relying on other components' built-in
++    // whitespace to avoid items being overlapped.
++    UserList {
++        id: userListView
++        visible: root.showUserList && y > 0
++        anchors {
++            bottom: parent.verticalCenter
++            // We only need an extra bottom margin when text is constrained,
++            // since only in this case can the username label be a multi-line
++            // string that would otherwise overflow.
++            bottomMargin: constrainText ? Kirigami.Units.gridUnit * 3 : 0
++            left: parent.left
++            right: parent.right
++        }
++        fontSize: root.fontSize
++        // bubble up the signal
++        onUserSelected: root.userSelected()
++    }
++
++    //goal is to show the prompts, in ~16 grid units high, then the action buttons
++    //but collapse the space between the prompts and actions if there's no room
++    //ui is constrained to 16 grid units wide, or the screen
++    ColumnLayout {
++        id: prompts
++        anchors.top: parent.verticalCenter
++        anchors.topMargin: Kirigami.Units.largeSpacing
++        anchors.left: parent.left
++        anchors.right: parent.right
++        anchors.bottom: parent.bottom
++
++        RowLayout {
++            Layout.maximumWidth: Math.min(410, root.width)
++            Layout.alignment: Qt.AlignLeft
++            Layout.fillWidth: true
++            Layout.fillHeight: false
++            Layout.topMargin: Kirigami.Units.largeSpacing
++            spacing: 0
++            visible: root.authenticationTypeItem !== null
++            children: [root.authenticationTypeItem]
++        }
++
++        PlasmaComponents3.Label {
++            id: notificationsLabel
++            font.pointSize: root.fontSize
++            Layout.maximumWidth: Math.min(410, root.width)
++            Layout.alignment: Qt.AlignLeft
++            Layout.fillWidth: true
++            horizontalAlignment: Text.AlignLeft
++            textFormat: Text.PlainText
++            wrapMode: Text.WordWrap
++            font.italic: true
++            visible: text.length > 0
++
++            SequentialAnimation {
++                id: bounceAnimation
++                loops: 1
++                PropertyAnimation {
++                    target: notificationsLabel
++                    properties: "scale"
++                    from: 1.0
++                    to: 1.1
++                    duration: Kirigami.Units.longDuration
++                    easing.type: Easing.OutQuad
++                }
++                PropertyAnimation {
++                    target: notificationsLabel
++                    properties: "scale"
++                    from: 1.1
++                    to: 1.0
++                    duration: Kirigami.Units.longDuration
++                    easing.type: Easing.InQuad
++                }
++            }
++        }
++        ColumnLayout {
++            Layout.fillWidth: true
++            Layout.minimumHeight: implicitHeight
++            Layout.maximumHeight: Kirigami.Units.gridUnit * 10
++            Layout.maximumWidth: Math.min(410, root.width)
++            Layout.alignment: Qt.AlignLeft
++            ColumnLayout {
++                id: innerLayout
++                Layout.alignment: Qt.AlignLeft
++                Layout.fillWidth: true
++            }
++            Item {
++                Layout.fillHeight: true
++            }
++        }
++        Item {
++            Layout.alignment: Qt.AlignLeft
++            implicitHeight: actionItemsLayout.implicitHeight
++            implicitWidth: actionItemsLayout.implicitWidth
++            GridLayout {
++                id: actionItemsLayout
++                anchors.centerIn: parent
++
++                readonly property int spacing: Kirigami.Units.largeSpacing
++                rowSpacing: spacing
++                columnSpacing: spacing
++
++                readonly property int buttonCount: visibleChildren.length
++                readonly property int singleRowWidth: (children[0].implicitWidth * buttonCount) + (spacing * (buttonCount - 1))
++                columns: singleRowWidth < root.width ? buttonCount : Math.ceil(buttonCount / 2)
++            }
++        }
++        Item {
++            Layout.fillHeight: true
++        }
++    }
++}

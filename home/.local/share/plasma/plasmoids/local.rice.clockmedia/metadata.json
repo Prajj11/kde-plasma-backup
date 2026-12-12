@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "local.rice.clockmedia",
+        "Name": "Clock and Media",
+        "Description": "Calendar and playback controls for a floating Plasma panel",
+        "Icon": "preferences-system-time",
+        "Version": "1.0",
+        "License": "MIT"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

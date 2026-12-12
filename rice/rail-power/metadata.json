@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "local.rice.rail-power",
+    "Name": "Rail Power & Right-Edge OSD",
+    "Description": "Power profiles, session controls, and volume and brightness indicators",
+    "Icon": "system-shutdown-symbolic",
+    "Version": "1.0",
+    "License": "MIT"
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

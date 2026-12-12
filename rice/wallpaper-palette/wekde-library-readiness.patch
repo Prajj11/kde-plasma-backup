@@ -1,0 +1,163 @@
+--- a/contents/ui/PlaylistController.qml
++++ b/contents/ui/PlaylistController.qml
+@@ -223,38 +223,28 @@
+         return null;
+     }
+ 
+-    // wpListModel loads asynchronously (pyext.readfile + JSON parse per
+-    // wallpaper). When this controller activates a playlist at startup —
+-    // either from Component.onCompleted or onActivePlaylistIdReadChanged
+-    // firing on a freshly-loaded plasmoid config — the model may still be
+-    // empty. _resolveItem returning null and falling through to skipCurrent
+-    // would burn the 8-skip budget on a race condition before the model is
+-    // even ready. Instead, queue the workshopId and retry once
+-    // modelRefreshed fires.
++    // Videos and Workshop projects load independently. Wait for the source
++    // that owns this item instead of deciding readiness from library counts.
+     property string _pendingWorkshopId: ""
+ 
+-    function _modelsAreEmpty() {
+-        // For wp, use countNoFilter (the UNFILTERED source size) so a strict
+-        // filter that happens to exclude every wallpaper isn't mistaken for
+-        // "model still loading". If the fake/test object doesn't expose
+-        // countNoFilter, fall back to the filtered-model count.
+-        const wp = root.wpListModel;
+-        const wpEmpty = !wp
+-                     || (typeof wp.countNoFilter === "number"
+-                            ? wp.countNoFilter === 0
+-                            : (!wp.model || wp.model.count === 0));
+-        const vidEmpty = !root.videoListModel || !root.videoListModel.model
+-                      || root.videoListModel.model.count === 0;
+-        return wpEmpty && vidEmpty;
++    function _sourceIsLoading(workshopId) {
++        const source = workshopId.startsWith("video:") ? root.videoListModel : root.wpListModel;
++        return source && (source.scanning || source.scanCompleted === false);
++    }
++
++    function _retryPending() {
++        if (root._pendingWorkshopId && !_sourceIsLoading(root._pendingWorkshopId))
++            _applyWorkshopId(root._pendingWorkshopId);
+     }
+ 
+     function _applyWorkshopId(workshopId) {
+         const item = _resolveItem(workshopId);
+         if (!item) {
+-            if (_modelsAreEmpty()) {
++            if (_sourceIsLoading(workshopId)) {
+                 root._pendingWorkshopId = workshopId;
+                 return;
+             }
++            root._pendingWorkshopId = "";
+             console.warn("[playlist] item", workshopId, "not resolvable; skipping");
+             // Surface as a tray notification — actionable for the user
+             // (re-subscribe in Steam Workshop or remove from playlist).
+@@ -294,10 +284,8 @@
+     Connections {
+         target: root.wpListModel
+         ignoreUnknownSignals: true
+-        function onModelRefreshed() {
+-            if (root._pendingWorkshopId)
+-                root._applyWorkshopId(root._pendingWorkshopId);
+-        }
++        function onModelRefreshed() { root._retryPending(); }
++        function onScanningChanged() { root._retryPending(); }
+     }
+ 
+     // Symmetric: a runtime playlist may target a Videos-tab item ("video:hash"
+@@ -306,10 +294,8 @@
+     Connections {
+         target: root.videoListModel
+         ignoreUnknownSignals: true
+-        function onModelRefreshed() {
+-            if (root._pendingWorkshopId)
+-                root._applyWorkshopId(root._pendingWorkshopId);
+-        }
++        function onModelRefreshed() { root._retryPending(); }
++        function onScanningChanged() { root._retryPending(); }
+     }
+ 
+     // Last index served by _serveFilteredPick(), forwarded as `cur` to
+@@ -431,6 +417,7 @@
+     // config dialog updates plasmoid config but the runtime controller's
+     // manager stays inactive — wallpapers don't cycle.
+     onActivePlaylistIdReadChanged: {
++        root._pendingWorkshopId = "";
+         if (root.activePlaylistIdRead === mgr.activePlaylistId) return;
+         // Reset Filtered Library shuffle memory whenever the active playlist
+         // changes — a re-enter of __filtered_library__ after a different
+--- a/contents/ui/WallpaperListModel.qml
++++ b/contents/ui/WallpaperListModel.qml
+@@ -65,6 +65,7 @@
+     // gives feedback that something's happening — matches the parity
+     // VideoListModel has with VideoPage Rescan.
+     property bool scanning: false
++    property bool scanCompleted: false
+ 
+     // Bumped after every refresh / filter pass so callers that look items up
+     // through findItem/titleOf re-evaluate their bindings when the unfiltered
+@@ -280,6 +281,7 @@
+         return loadPlaylists(scan).then(() => {
+             if (! scan.alive) return;
+             if (! pyext) {
++                root.scanCompleted = true;
+                 root.scanning = false;
+                 return Promise.resolve();
+             }
+@@ -298,11 +300,17 @@
+                     if (! scan.alive) return;
+                     return this.loadFolderLists(values, scan);
+                 }).then(() => {
+-                    if (scan.alive) root.scanning = false;
++                    if (scan.alive) {
++                        root.scanCompleted = true;
++                        root.scanning = false;
++                    }
+                     resolve();
+                 }).catch(reason => {
+                     console.error(reason)
+-                    if (scan.alive) root.scanning = false;
++                    if (scan.alive) {
++                        root.scanCompleted = true;
++                        root.scanning = false;
++                    }
+                     resolve();
+                 });
+             });
+--- a/contents/ui/VideoListModel.qml
++++ b/contents/ui/VideoListModel.qml
+@@ -33,8 +33,13 @@
+     // BusyIndicators to this so the user gets feedback that a 5s-on-a-big-
+     // folder operation is actually working.
+     property bool scanning: false
++    property bool scanCompleted: false
+ 
+     onFolderPathChanged: refresh()
++    Component.onCompleted: {
++        if (!root.scanning)
++            root.refresh();
++    }
+ 
+     // FNV-1a 32-bit, hex-padded to 16 chars. Stable per absolute path —
+     // the same path always yields the same id (used as workshopid suffix
+@@ -71,6 +76,7 @@
+         root.scanning = true;
+         model.clear();
+         if (! folderPath || ! pyext) {
++            root.scanCompleted = true;
+             root.scanning = false;
+             return Promise.resolve();
+         }
+@@ -105,11 +111,13 @@
+             }
+             // Thumbnail generation continues async, but the list is
+             // committed — flip scanning back off so the UI re-enables.
++            root.scanCompleted = true;
+             root.scanning = false;
+             root.modelRefreshed();
+             _kickThumbnails(token);
+         }).catch((e) => {
+             if (! token.alive) return;
++            root.scanCompleted = true;
+             root.scanning = false;
+             console.warn("VideoListModel: scan failed", e);
+             root.modelRefreshed();

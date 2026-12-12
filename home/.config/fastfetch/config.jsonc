@@ -1,0 +1,86 @@
+{
+  "logo": {
+    "type": "file-raw",
+    "source": "/home/prajwalnaik/.config/fastfetch/rayquaza.ansi",
+    "padding": {
+      "left": 2,
+      "right": 4,
+      "top": 0
+    }
+  },
+  "display": {
+    "separator": ": ",
+    "color": {
+      "keys": "bold_cyan",
+      "title": "bold_cyan"
+    }
+  },
+  "modules": [
+    "title",
+    "separator",
+    {
+      "type": "os",
+      "key": "OS",
+      "format": "{name} {version-id} {arch}"
+    },
+    {
+      "type": "kernel",
+      "key": "Kernel",
+      "format": "{release}"
+    },
+    "uptime",
+    {
+      "type": "packages",
+      "format": "{rpm} (rpm), {flatpak-all} (flatpak)"
+    },
+    "shell",
+    {
+      "type": "display",
+      "key": "Resolution",
+      "format": "{width}\u00d7{height} @ {refresh-rate} Hz"
+    },
+    {
+      "type": "de",
+      "key": "DE"
+    },
+    {
+      "type": "wm",
+      "key": "WM"
+    },
+    {
+      "type": "terminal",
+      "key": "Terminal",
+      "format": "{pretty-name}"
+    },
+    {
+      "type": "terminalfont",
+      "key": "Font"
+    },
+    {
+      "type": "cpu",
+      "key": "CPU",
+      "format": "{name}"
+    },
+    {
+      "type": "gpu",
+      "key": "GPU",
+      "format": "AMD Radeon Vega (integrated)"
+    },
+    {
+      "type": "memory",
+      "key": "Memory",
+      "format": "{used} / {total}"
+    },
+    {
+      "type": "disk",
+      "key": "Storage",
+      "folders": "/",
+      "format": "{size-used} / {size-total} ({size-percentage})"
+    },
+    "break",
+    {
+      "type": "colors",
+      "symbol": "block"
+    }
+  ]
+}

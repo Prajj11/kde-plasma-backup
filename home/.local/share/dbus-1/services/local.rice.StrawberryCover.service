@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=local.rice.StrawberryCover
+Exec=/usr/bin/python3 "/home/prajwalnaik/Documents/Rice/clock-media/strawberry-cover.py"

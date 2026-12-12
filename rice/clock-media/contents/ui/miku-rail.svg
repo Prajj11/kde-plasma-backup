@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Hatsune Miku</title>
+
+  <!-- Twin tails, with a dark outline that separates the silhouette at 20 px. -->
+  <path fill="#102532" stroke="#102532" stroke-width="1.0" stroke-linejoin="round"
+        d="M6.1 6.3C2.8 5.9 1.4 9.2 1.9 13.4c.4 4-.1 6.4-1.2 8.3 3.8-.1 5.9-3.8 5.4-7.6-.3-2.6 0-4.2 1.4-5.7zm11.8 0c3.3-.4 4.7 2.9 4.2 7.1-.4 4 .1 6.4 1.2 8.3-3.8-.1-5.9-3.8-5.4-7.6.3-2.6 0-4.2-1.4-5.7z"/>
+  <path fill="#20bcc0"
+        d="M6.1 6.3C2.8 5.9 1.4 9.2 1.9 13.4c.4 4-.1 6.4-1.2 8.3 3.8-.1 5.9-3.8 5.4-7.6-.3-2.6 0-4.2 1.4-5.7zm11.8 0c3.3-.4 4.7 2.9 4.2 7.1-.4 4 .1 6.4 1.2 8.3-3.8-.1-5.9-3.8-5.4-7.6.3-2.6 0-4.2-1.4-5.7z"/>
+  <path fill="#077b90"
+        d="M5.8 8c-2.5 3-.3 6.7-2.1 11.4 1.9-1.7 2.6-3.3 2.4-5.3-.3-2.6 0-4.2 1.4-5.7zm12.4 0c2.5 3 .3 6.7 2.1 11.4-1.9-1.7-2.6-3.3-2.4-5.3.3-2.6 0-4.2-1.4-5.7z"/>
+
+  <!-- Dark headset and a warm face under the swept fringe. -->
+  <path fill="#132736" d="M12 1.5c-4.8 0-7.8 3.2-7.8 8v5.4c0 1.1.8 1.9 1.9 1.9h1.1a6.1 6.1 0 0 0 9.6 0h1.1c1.1 0 1.9-.8 1.9-1.9V9.5c0-4.8-3-8-7.8-8z"/>
+  <path fill="#ffd7bc" d="M6.4 11.3h11.2v3.4a5.6 5.6 0 0 1-11.2 0z"/>
+  <path fill="#45d6d0" d="M5.2 11.6V9.3c0-3.8 2.7-6.6 6.8-6.6 4 0 6.8 2.8 6.8 6.6v3.9l-2-3-1 2.7-3.8-3.4-2.7 3.2.3-2.2-2.4 1.9-1 2z"/>
+  <path fill="#98f1dd" d="M7.2 7.2a5.7 5.7 0 0 1 5.9-3.5c-1.4.6-2.2 1.2-3.2 2.5L9.6 5z"/>
+
+  <!-- The clips and eyes are deliberately large enough to read at dock scale. -->
+  <path fill="#ff78ad" stroke="#142936" stroke-width=".55" stroke-linejoin="round"
+        d="m3.3 6 2.1-2.5 1.5 1.2-2.1 2.5zm17.4 0-2.1-2.5-1.5 1.2 2.1 2.5z"/>
+  <path fill="#182d43" d="M8.8 12.9c.8 0 1.4.6 1.4 1.4v.7a1.4 1.4 0 0 1-2.8 0v-.7c0-.8.6-1.4 1.4-1.4z"/>
+  <circle cx="8.55" cy="13.8" r=".54" fill="#fff7ec"/>
+  <path stroke="#182d43" stroke-width="1.16" stroke-linecap="round" fill="none" d="M13.7 14.9q1.1-1.5 2.6-.45"/>
+  <path stroke="#ad596a" stroke-width=".88" stroke-linecap="round" fill="none" d="M11.1 17.1q.9 1 1.8 0"/>
+</svg>

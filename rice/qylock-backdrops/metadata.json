@@ -1,0 +1,9 @@
+{
+  "KPackageStructure": "Plasma/Wallpaper",
+  "KPlugin": {
+    "Id": "local.qylock.backdrops",
+    "Name": "Qylock Backdrops",
+    "Description": "Still and animated Qylock backgrounds for Plasma",
+    "Icon": "preferences-desktop-wallpaper"
+  }
+}

@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Id": "deep-teal-rice",
+        "Name": "Deep Teal",
+        "Description": "Dark teal Plasma surfaces with rounded panels and popups",
+        "Version": "1.0",
+        "License": "MIT",
+        "EnabledByDefault": true
+    }
+}

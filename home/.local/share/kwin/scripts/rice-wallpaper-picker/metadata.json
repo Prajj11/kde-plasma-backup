@@ -1,0 +1,9 @@
+{
+  "KPackageStructure": "KWin/Script",
+  "KPlugin": {
+    "Id": "rice-wallpaper-picker",
+    "Name": "Wallpaper Picker Placement"
+  },
+  "X-Plasma-API": "javascript",
+  "X-Plasma-MainScript": "code/main.js"
+}

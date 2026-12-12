@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Id": "local.rice.rail-title",
+    "Name": "Active Window Title",
+    "Description": "Show the active window in the middle of a vertical panel",
+    "Icon": "video-display",
+    "Version": "1.0",
+    "License": "MIT"
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

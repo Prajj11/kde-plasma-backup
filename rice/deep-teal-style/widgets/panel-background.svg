@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="68" height="68" viewBox="0 0 68 68">
+  <defs>
+    <style id="current-color-scheme" type="text/css">
+      .ColorScheme-Background { color: #0a161e; }
+      .ColorScheme-Highlight { color: #42b0c5; }
+    </style>
+  </defs>
+  <!-- Tint the existing panel slices while retaining their blur masks. -->
+  <g id="center" opacity=".84">
+    <rect x="30" y="30" width="8" height="8" class="ColorScheme-Background" fill="currentColor"/>
+    <rect x="30" y="30" width="8" height="8" class="ColorScheme-Highlight" fill="currentColor" opacity=".18"/>
+  </g>
+  <g id="top" opacity=".84">
+    <rect x="30" y="13" width="8" height="17" class="ColorScheme-Background" fill="currentColor"/>
+    <rect x="30" y="13" width="8" height="17" class="ColorScheme-Highlight" fill="currentColor" opacity=".18"/>
+  </g>
+  <g id="bottom" opacity=".84">
+    <rect x="30" y="38" width="8" height="17" class="ColorScheme-Background" fill="currentColor"/>
+    <rect x="30" y="38" width="8" height="17" class="ColorScheme-Highlight" fill="currentColor" opacity=".18"/>
+  </g>
+  <g id="left" opacity=".84">
+    <rect x="13" y="30" width="17" height="8" class="ColorScheme-Background" fill="currentColor"/>
+    <rect x="13" y="30" width="17" height="8" class="ColorScheme-Highlight" fill="currentColor" opacity=".18"/>
+  </g>
+  <g id="right" opacity=".84">
+    <rect x="38" y="30" width="17" height="8" class="ColorScheme-Background" fill="currentColor"/>
+    <rect x="38" y="30" width="17" height="8" class="ColorScheme-Highlight" fill="currentColor" opacity=".18"/>
+  </g>
+  <g id="topleft" opacity=".84">
+    <path d="M 13,30 a 17,17 0 0 1 17,-17 v 17 Z" class="ColorScheme-Background" fill="currentColor"/>
+    <path d="M 13,30 a 17,17 0 0 1 17,-17 v 17 Z" class="ColorScheme-Highlight" fill="currentColor" opacity=".18"/>
+  </g>
+  <g id="topright" opacity=".84">
+    <path d="M 38,13 a 17,17 0 0 1 17,17 H 38 Z" class="ColorScheme-Background" fill="currentColor"/>
+    <path d="M 38,13 a 17,17 0 0 1 17,17 H 38 Z" class="ColorScheme-Highlight" fill="currentColor" opacity=".18"/>
+  </g>
+  <g id="bottomleft" opacity=".84">
+    <path d="M 30,55 a 17,17 0 0 1 -17,-17 H 30 Z" class="ColorScheme-Background" fill="currentColor"/>
+    <path d="M 30,55 a 17,17 0 0 1 -17,-17 H 30 Z" class="ColorScheme-Highlight" fill="currentColor" opacity=".18"/>
+  </g>
+  <g id="bottomright" opacity=".84">
+    <path d="M 55,38 a 17,17 0 0 1 -17,17 V 38 Z" class="ColorScheme-Background" fill="currentColor"/>
+    <path d="M 55,38 a 17,17 0 0 1 -17,17 V 38 Z" class="ColorScheme-Highlight" fill="currentColor" opacity=".18"/>
+  </g>
+  <g fill="white">
+    <rect x="30" y="30" width="8" height="8" id="mask-center"/>
+    <rect x="30" y="13" width="8" height="17" id="mask-top"/>
+    <rect x="30" y="38" width="8" height="17" id="mask-bottom"/>
+    <rect x="13" y="30" width="17" height="8" id="mask-left"/>
+    <rect x="38" y="30" width="17" height="8" id="mask-right"/>
+    <path d="M 13,30 a 17,17 0 0 1 17,-17 v 17 Z" id="mask-topleft"/>
+    <path d="M 38,13 a 17,17 0 0 1 17,17 H 38 Z" id="mask-topright"/>
+    <path d="M 30,55 a 17,17 0 0 1 -17,-17 H 30 Z" id="mask-bottomleft"/>
+    <path d="M 55,38 a 17,17 0 0 1 -17,17 V 38 Z" id="mask-bottomright"/>
+  </g>
+  <rect id="hint-left-margin" x="0" y="0" width="12" height="1" opacity="0"/>
+  <rect id="hint-right-margin" x="0" y="0" width="12" height="1" opacity="0"/>
+  <rect id="hint-top-margin" x="0" y="0" width="1" height="4" opacity="0"/>
+  <rect id="hint-bottom-margin" x="0" y="0" width="1" height="4" opacity="0"/>
+  <rect id="floating-center" width="1" height="1" opacity="0"/>
+  <rect id="floating-hint-left-margin" x="0" y="0" width="7" height="1" opacity="0"/>
+  <rect id="floating-hint-right-margin" x="0" y="0" width="7" height="1" opacity="0"/>
+  <rect id="floating-hint-top-margin" x="0" y="0" width="1" height="7" opacity="0"/>
+  <rect id="floating-hint-bottom-margin" x="0" y="0" width="1" height="7" opacity="0"/>
+</svg>

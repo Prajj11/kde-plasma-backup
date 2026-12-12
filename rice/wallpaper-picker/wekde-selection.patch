@@ -1,0 +1,71 @@
+--- a/contents/config/main.xml
++++ b/contents/config/main.xml
+@@ -162,6 +162,9 @@
+       <label>Cycle position within the active playlist</label>
+       <default>0</default>
+     </entry>
++    <entry name="RiceWallpaperSelection" type="String">
++      <default></default>
++    </entry>
+     <entry name="PlaylistsReloadSeq" type="Int">
+       <label>Bumped by the config dialog after every playlist CRUD so the runtime mgr re-reads playlists.json without a plasmashell restart.</label>
+       <default>0</default>
+--- a/contents/ui/main.qml
++++ b/contents/ui/main.qml
+@@ -478,6 +478,7 @@
+         // to the runtime mgr without a plasmashell restart.
+         playlistsReloadSeqRead:    wallpaper.configuration.PlaylistsReloadSeq
+         userPausedRead:            wallpaper.configuration.UserPaused
++        manualSelectionRead:      wallpaper.configuration.RiceWallpaperSelection
+         onUserPausedChanged: diagnostics.logPauseTransition("userPause", !playlistController.userPaused)
+ 
+         // Writes happen here so `wallpaper.configuration` is in lexical scope —
+--- a/contents/ui/PlaylistController.qml
++++ b/contents/ui/PlaylistController.qml
+@@ -73,11 +73,36 @@
+     // sole owner of playback. Default false preserves single-instance
+     // behaviour (e.g. for tests that don't split editor vs runtime).
+     property bool editorMode: false
++    property string manualSelectionRead: ""
++    property bool _acceptManualSelection: false
++    property bool _movingToSelection: false
++
++    onManualSelectionReadChanged: {
++        if (!root._acceptManualSelection || !root.manualSelectionRead) return;
++        const request = JSON.parse(root.manualSelectionRead);
++        if (request.playlist !== mgr.activePlaylistId || !root._resolveItem(request.id)
++            || request.index < 0 || request.index >= request.count || request.count > 10000)
++            return;
++
++        // Backward moves use stored order even in shuffle mode. Suppress
++        // intermediate ticks so only the selected wallpaper reaches the renderer.
++        const steps = (mgr.currentItemIndex - request.index + request.count) % request.count;
++        root._movingToSelection = true;
++        try {
++            for (let step = 0; step < steps; ++step)
++                mgr.stepBy(-1);
++        } finally {
++            root._movingToSelection = false;
++        }
++        root._applyWorkshopId(request.id);
++    }
+ 
+     PlaylistManager {
+         id: mgr
+         editorMode: root.editorMode
+-        onTick: function(workshopId) { root._applyWorkshopId(workshopId); }
++        onTick: function(workshopId) {
++            if (!root._movingToSelection) root._applyWorkshopId(workshopId);
++        }
+         onRequestFilteredPick: { root._serveFilteredPick(); }
+         onRequestFilteredPreviousPick: { root._servePreviousFilteredPick(); }
+         onPersistFailed: function(reason) { console.warn("[playlist] persist failed:", reason); }
+@@ -392,6 +417,8 @@
+                 mgr.setFilteredLibraryIntervalMin(root.switchTimerRead || 15);
+             mgr.activate(root.activePlaylistIdRead);
+         }
++        root._acceptManualSelection = !root.editorMode;
++
+         // Restore a user pause across a plasmashell restart — see setUserPaused
+         // for the write side. Runs after the migration/re-activate above, not
+         // before: pause() only actually stops the manager's timer through

@@ -1,0 +1,12 @@
+{
+  "KPackageStructure": "KWin/Script",
+  "KPlugin": {
+    "Id": "rice-wallpaper-library",
+    "Name": "Wallpaper Library Shortcut",
+    "Description": "Open KDE wallpaper settings with Meta+Shift+B",
+    "Version": "1.0",
+    "License": "MIT"
+  },
+  "X-Plasma-API": "javascript",
+  "X-Plasma-MainScript": "code/main.js"
+}

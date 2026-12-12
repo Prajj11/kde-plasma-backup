@@ -1,0 +1,7 @@
+[Unit]
+Description=Open KDE Wallpaper Settings
+PartOf=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/kcmshell6 kcm_wallpaper

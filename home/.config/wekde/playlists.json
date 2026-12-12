@@ -1,0 +1,249 @@
+{
+    "playlists": [
+        {
+            "id": "rice-lightweight-videos",
+            "name": "Smooth desktop videos",
+            "mode": "sequential",
+            "interval_min": 1440,
+            "created": 1797014123777,
+            "modified": 1797090232594,
+            "items": [
+                {
+                    "workshop_id": "2776343595"
+                },
+                {
+                    "workshop_id": "video:000000000c076994"
+                },
+                {
+                    "workshop_id": "2883831158"
+                },
+                {
+                    "workshop_id": "3326835535"
+                },
+                {
+                    "workshop_id": "2986681448"
+                },
+                {
+                    "workshop_id": "3420653438"
+                },
+                {
+                    "workshop_id": "3641922028"
+                },
+                {
+                    "workshop_id": "video:00000000b4e4d7bc"
+                },
+                {
+                    "workshop_id": "video:00000000446b1654"
+                },
+                {
+                    "workshop_id": "video:00000000479015b8"
+                },
+                {
+                    "workshop_id": "video:000000006fde09d1"
+                },
+                {
+                    "workshop_id": "video:00000000133b650f"
+                },
+                {
+                    "workshop_id": "video:000000000df2f5af"
+                },
+                {
+                    "workshop_id": "video:00000000e3385927"
+                },
+                {
+                    "workshop_id": "video:0000000010311ea0"
+                },
+                {
+                    "workshop_id": "video:00000000089c5d7f"
+                },
+                {
+                    "workshop_id": "video:0000000012a52f28"
+                },
+                {
+                    "workshop_id": "video:0000000095bc6c45"
+                },
+                {
+                    "workshop_id": "3009158547"
+                },
+                {
+                    "workshop_id": "2292710588"
+                },
+                {
+                    "workshop_id": "3112343714"
+                },
+                {
+                    "workshop_id": "3678497744"
+                },
+                {
+                    "workshop_id": "3489677889"
+                },
+                {
+                    "workshop_id": "video:00000000a00237d0"
+                },
+                {
+                    "workshop_id": "1570617239"
+                },
+                {
+                    "workshop_id": "video:0000000043abfed0"
+                },
+                {
+                    "workshop_id": "video:00000000e8f50770"
+                },
+                {
+                    "workshop_id": "video:000000007569c85c"
+                },
+                {
+                    "workshop_id": "2794136274"
+                },
+                {
+                    "workshop_id": "video:000000006afde474"
+                },
+                {
+                    "workshop_id": "2062768351"
+                },
+                {
+                    "workshop_id": "2651295669"
+                },
+                {
+                    "workshop_id": "3361408695"
+                },
+                {
+                    "workshop_id": "1160682576"
+                },
+                {
+                    "workshop_id": "video:00000000f6b869d4"
+                },
+                {
+                    "workshop_id": "video:00000000dfe51a64"
+                },
+                {
+                    "workshop_id": "video:00000000de782e0c"
+                },
+                {
+                    "workshop_id": "video:00000000f56309e0"
+                },
+                {
+                    "workshop_id": "video:0000000006fe0110"
+                },
+                {
+                    "workshop_id": "video:0000000084cbab60"
+                },
+                {
+                    "workshop_id": "video:00000000373bde00"
+                },
+                {
+                    "workshop_id": "video:000000008276591c"
+                },
+                {
+                    "workshop_id": "video:00000000c020daf4"
+                },
+                {
+                    "workshop_id": "video:00000000968c0bc0"
+                },
+                {
+                    "workshop_id": "video:00000000caa77264"
+                },
+                {
+                    "workshop_id": "video:00000000a4269c8c"
+                },
+                {
+                    "workshop_id": "video:000000006e96ea50"
+                },
+                {
+                    "workshop_id": "video:00000000f814cf08"
+                },
+                {
+                    "workshop_id": "video:000000007adf91c8"
+                },
+                {
+                    "workshop_id": "video:00000000a9ffc404"
+                },
+                {
+                    "workshop_id": "video:000000000e8dec54"
+                },
+                {
+                    "workshop_id": "video:0000000099421bbc"
+                },
+                {
+                    "workshop_id": "video:000000001b908858"
+                },
+                {
+                    "workshop_id": "video:000000000cbe3e14"
+                },
+                {
+                    "workshop_id": "video:00000000cdafead0"
+                },
+                {
+                    "workshop_id": "video:0000000043d696a0"
+                },
+                {
+                    "workshop_id": "video:00000000c4302ec0"
+                },
+                {
+                    "workshop_id": "video:0000000085048354"
+                },
+                {
+                    "workshop_id": "video:000000003523ecf0"
+                },
+                {
+                    "workshop_id": "1442092399"
+                },
+                {
+                    "workshop_id": "1753302454"
+                },
+                {
+                    "workshop_id": "2356827836"
+                },
+                {
+                    "workshop_id": "2423104882"
+                },
+                {
+                    "workshop_id": "2500400625"
+                },
+                {
+                    "workshop_id": "2821044657"
+                },
+                {
+                    "workshop_id": "3004045152"
+                },
+                {
+                    "workshop_id": "3027996076"
+                },
+                {
+                    "workshop_id": "3135696887"
+                },
+                {
+                    "workshop_id": "3409113394"
+                },
+                {
+                    "workshop_id": "3446185101"
+                },
+                {
+                    "workshop_id": "3556484150"
+                },
+                {
+                    "workshop_id": "3557542046"
+                },
+                {
+                    "workshop_id": "3658850890"
+                },
+                {
+                    "workshop_id": "3670368958"
+                },
+                {
+                    "workshop_id": "3318192633"
+                },
+                {
+                    "workshop_id": "3304727118"
+                },
+                {
+                    "workshop_id": "2148692850"
+                },
+                {
+                    "workshop_id": "1457730554"
+                }
+            ]
+        }
+    ],
+    "version": 1
+}

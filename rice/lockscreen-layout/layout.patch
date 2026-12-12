@@ -1,0 +1,287 @@
+--- a/LockScreenUi.qml
++++ b/LockScreenUi.qml
+@@ -11,7 +11,6 @@
+ import QtQuick
+ import QtQuick.Controls
+ import QtQuick.Layouts
+-import Qt5Compat.GraphicalEffects
+ 
+ import org.kde.plasma.components as PlasmaComponents3
+ import org.kde.plasma.private.accessibility
+@@ -139,6 +138,28 @@
+         id: lockScreenRoot
+ 
+         property bool uiVisible: false
++        readonly property int edgeMargin: Math.max(24, Math.min(76, Math.round(width * 0.04)))
++        property string pendingPower: ""
++
++        function power(action) {
++            if (pendingPower !== action) {
++                pendingPower = action;
++                powerConfirmation.restart();
++                return;
++            }
++            pendingPower = "";
++            powerConfirmation.stop();
++            if (action === "restart")
++                sessionManagement.requestReboot(SessionManagement.ConfirmationMode.Skip);
++            else
++                sessionManagement.requestShutdown(SessionManagement.ConfirmationMode.Skip);
++        }
++
++        Timer {
++            id: powerConfirmation
++            interval: 6500
++            onTriggered: lockScreenRoot.pendingPower = ""
++        }
+         property bool seenPositionChange: false
+         property bool blockUI: containsMouse && (mainStack.depth > 1 || mainBlock.mainPasswordBox.text.length > 0 || Keyboards.KWinVirtualKeyboard.visible)
+ 
+@@ -155,6 +176,7 @@
+             seenPositionChange = true;
+         }
+         onUiVisibleChanged: {
++            if (!uiVisible) pendingPower = "";
+             if (uiVisible) {
+                 Window.window.requestActivate();
+             }
+@@ -213,7 +235,7 @@
+         }
+         Timer {
+             id: fadeoutTimer
+-            interval: 10000
++            interval: 30000
+             onTriggered: {
+                 if (!lockScreenRoot.blockUI) {
+                     mainBlock.mainPasswordBox.showPassword = false;
+@@ -236,45 +258,28 @@
+             duration: Kirigami.Units.veryLongDuration * 2
+         }
+ 
+-        Component.onCompleted: launchAnimation.start();
+-
+-        WallpaperFader {
++        Component.onCompleted: {
++            launchAnimation.start();
++            Qt.callLater(() => uiVisible = true);
++        }
++
++        Rectangle {
+             anchors.fill: parent
+-            state: lockScreenRoot.uiVisible ? "on" : "off"
+-            mainStack: mainStack
+-            footer: footer
+-            clock: clock
+-            alwaysShowClock: config.alwaysShowClock && !config.hideClockWhenIdle
+-
+-            Component.onCompleted: source = wallpaper
+-        }
+-
+-        DropShadow {
+-            id: clockShadow
+-            anchors.fill: clock
+-            source: clock
+-            visible: !lockScreenUi.softwareRendering && config.alwaysShowClock
+-            radius: 7
+-            verticalOffset: 0.8
+-            samples: 15
+-            spread: 0.2
+-            color : Qt.rgba(0, 0, 0, 0.7)
+-            opacity: lockScreenRoot.uiVisible ? 0 : 1
+-            Behavior on opacity {
+-                OpacityAnimator {
+-                    duration: Kirigami.Units.veryLongDuration * 2
+-                    easing.type: Easing.InOutQuad
+-                }
+-            }
+-        }
+-
+-        Clock {
++            gradient: Gradient {
++                GradientStop { position: 0.0; color: "#390b161c" }
++                GradientStop { position: 0.34; color: "#00101a20" }
++                GradientStop { position: 0.55; color: "#00101a20" }
++                GradientStop { position: 1.0; color: "#e3091014" }
++            }
++        }
++
++        PixelClock {
+             id: clock
+-            property Item shadow: clockShadow
+-            visible: y > 0 && config.alwaysShowClock
+-            anchors.horizontalCenter: parent.horizontalCenter
+-            y: (mainBlock.userList.y + mainStack.y)/2 - height/2
+-            Layout.alignment: Qt.AlignBaseline
++            visible: config.alwaysShowClock && (lockScreenRoot.uiVisible || !config.hideClockWhenIdle)
++            pixel: Math.max(5, Math.min(13, Math.floor(lockScreenRoot.width / 144)))
++            anchors.top: parent.top
++            anchors.right: parent.right
++            anchors.margins: lockScreenRoot.edgeMargin
+         }
+ 
+         ListModel {
+@@ -304,11 +309,14 @@
+ 
+         StackView {
+             id: mainStack
+-            anchors {
+-                left: parent.left
+-                right: parent.right
+-            }
+-            height: lockScreenRoot.height + Kirigami.Units.gridUnit * 3
++            anchors.left: parent.left
++            anchors.leftMargin: lockScreenRoot.edgeMargin
++            anchors.bottom: powerRow.top
++            anchors.bottomMargin: 12
++            width: Math.min(410, Math.max(240, parent.width - 2 * lockScreenRoot.edgeMargin))
++            height: Math.min(270, Math.max(220, parent.height * 0.24))
++            opacity: lockScreenRoot.uiVisible ? 1 : 0
++            Behavior on opacity { NumberAnimation { duration: 190 } }
+             focus: true //StackView is an implicit focus scope, so we need to give this focus so the item inside will have it
+ 
+             // this isn't implicit, otherwise items still get processed for the scenegraph
+@@ -318,7 +326,7 @@
+                 id: mainBlock
+                 lockScreenUiVisible: lockScreenRoot.uiVisible
+ 
+-                showUserList: userList.y + mainStack.y > 0
++                showUserList: false
+ 
+                 StackView.onStatusChanged: {
+                     // prepare for presenting again to the user
+@@ -445,6 +453,50 @@
+             }
+         }
+ 
++        RowLayout {
++            id: powerRow
++            anchors.left: parent.left
++            anchors.leftMargin: lockScreenRoot.edgeMargin
++            anchors.bottom: parent.bottom
++            anchors.bottomMargin: lockScreenRoot.edgeMargin
++                + (Keyboards.KWinVirtualKeyboard.visible ? Math.round(lockScreenRoot.height * 0.31) : 0)
++            spacing: 9
++            visible: lockScreenRoot.uiVisible
++
++            PowerButton {
++                text: lockScreenRoot.pendingPower === "shutdown" ? i18n("Confirm shutdown") : i18n("Shutdown")
++                visible: sessionManagement.canShutdown
++                onClicked: lockScreenRoot.power("shutdown")
++            }
++
++            PowerButton {
++                text: lockScreenRoot.pendingPower === "restart" ? i18n("Confirm restart") : i18n("Restart")
++                visible: sessionManagement.canReboot
++                onClicked: lockScreenRoot.power("restart")
++            }
++        }
++
++        component PowerButton: Button {
++            id: button
++            padding: 10
++            horizontalPadding: 15
++            implicitHeight: 38
++            contentItem: Text {
++                text: button.text
++                horizontalAlignment: Text.AlignHCenter
++                verticalAlignment: Text.AlignVCenter
++                color: "#f0fafb"
++                font.family: "Monospace"
++                font.pixelSize: 13
++                font.bold: true
++            }
++            background: Rectangle {
++                radius: 4
++                color: button.hovered || button.visualFocus ? "#df28434b" : "#b21a282d"
++                border.color: button.visualFocus ? "#75e2d9" : "#7795a1"
++            }
++        }
++
+         Loader {
+             z: 2
+             active: root.viewVisible
+@@ -464,9 +516,9 @@
+         // Note for contributors: Keep this in sync with SDDM Main.qml footer.
+         RowLayout {
+             id: footer
++            visible: lockScreenRoot.uiVisible
+             anchors {
+                 bottom: parent.bottom
+-                left: parent.left
+                 right: parent.right
+                 margins: Kirigami.Units.smallSpacing
+             }
+--- a/MainBlock.qml
++++ b/MainBlock.qml
+@@ -16,7 +16,7 @@
+ 
+ import org.kde.breeze.components
+ 
+-SessionManagementScreen {
++UnlockLayout {
+     id: sessionManager
+ 
+     property alias passwordInputVisible: passwordLayout.visible
+@@ -55,13 +55,29 @@
+         passwordResult(password);
+     }
+ 
+-    RowLayout {
++    ColumnLayout {
+         id: passwordLayout
++        spacing: 7
+         Layout.fillWidth: true
+ 
+         PlasmaExtras.PasswordField {
+             id: passwordBox
+-            font.pointSize: Kirigami.Theme.defaultFont.pointSize + 1
++            font.family: "Monospace"
++            font.pixelSize: 17
++            color: "#f5fcfc"
++            placeholderTextColor: "#e1ecec"
++            Layout.preferredHeight: 44
++            background: Rectangle {
++                color: "#a7112026"
++                radius: 4
++                Rectangle {
++                    anchors.left: parent.left
++                    anchors.right: parent.right
++                    anchors.bottom: parent.bottom
++                    height: 2
++                    color: passwordBox.activeFocus ? "#f1a975" : "#93a2a5"
++                }
++            }
+             Layout.fillWidth: true
+             text: PasswordSync.password
+ 
+@@ -114,10 +130,26 @@
+         PlasmaComponents3.Button {
+             id: loginButton
+             Accessible.name: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button accessible only", "Unlock")
+-            Layout.preferredHeight: passwordBox.implicitHeight
+-            Layout.preferredWidth: loginButton.Layout.preferredHeight
+-
+-            icon.name: LayoutMirroring.enabled ? "go-previous" : "go-next"
++            Layout.preferredHeight: 41
++            Layout.preferredWidth: 148
++            Layout.alignment: Qt.AlignLeft
++
++            text: i18n("Unlock")
++            contentItem: Text {
++                text: loginButton.text.toUpperCase()
++                color: "#102c31"
++                horizontalAlignment: Text.AlignHCenter
++                verticalAlignment: Text.AlignVCenter
++                font.family: "Monospace"
++                font.pixelSize: 13
++                font.bold: true
++                font.letterSpacing: 1
++            }
++            background: Rectangle {
++                radius: 4
++                color: loginButton.hovered || loginButton.visualFocus ? "#98fff0" : "#68dcd2"
++                border.color: loginButton.visualFocus ? "#e4fffa" : "transparent"
++            }
+ 
+             onClicked: sessionManager.startLogin()
+             Keys.onEnterPressed: clicked()

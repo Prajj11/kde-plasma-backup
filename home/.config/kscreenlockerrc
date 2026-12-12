@@ -1,0 +1,16 @@
+[Greeter]
+WallpaperPlugin=local.qylock.backdrops
+
+[Greeter][LnF][General]
+alwaysShowClock=true
+hideClockWhenIdle=false
+showMediaControls=false
+
+[Greeter][Wallpaper][local.qylock.backdrops][General]
+Theme=girl-coffee
+
+[Greeter][Wallpaper][org.kde.image][General]
+FillMode=2
+Image=file:///home/prajwalnaik/Pictures/New Pics/HD wallpaper_ Lionel Messi, Football, Barcelona_imgupscaler.ai_General_16K.jpg
+PreviewImage=file:///home/prajwalnaik/Pictures/New Pics/HD wallpaper_ Lionel Messi, Football, Barcelona_imgupscaler.ai_General_16K.jpg
+SlidePaths=/usr/share/wallpapers/

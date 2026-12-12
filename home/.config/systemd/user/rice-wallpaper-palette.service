@@ -1,0 +1,10 @@
+[Unit]
+Description=Match the Plasma color scheme to Wallpaper Engine
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 -u %h/.local/share/rice-wallpaper-palette/follow.py
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

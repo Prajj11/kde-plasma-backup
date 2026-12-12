@@ -1,0 +1,11 @@
+[Desktop Entry]
+DefaultProfile=Miku.profile
+
+[General]
+ConfigVersion=1
+
+[TabBar]
+TabBarVisibility=ShowTabBarWhenNeeded
+
+[UiSettings]
+ColorScheme=

@@ -1,0 +1,40 @@
+--- a/contents/ui/main.qml
++++ b/contents/ui/main.qml
+@@ -246,16 +246,12 @@
+         if(type_changed) wallpaperType = type;
+         if(path_changed) wallpaperPath = path;
+ 
+-        // A different wallpaper always gets a fresh backend item, even of the
+-        // same type, so it goes through the backendLoader handoff: the old one
+-        // stays on screen until the new one draws, then fades out.  Swapping
+-        // `source` on the live item gave a hard cut (and, for a cold scene, a
+-        // few seconds of bare background) on scene->scene and video->video.
+-        // A path change on the same workshop id (e.g. another page of the
+-        // same web wallpaper) still swaps in place; folder videos carry no
+-        // id, so for them any path change is a new wallpaper.
++        // Consecutive videos share the mpv renderer. Replacing its source
++        // avoids creating and tearing down two GPU-backed players at once.
+         const other_wallpaper = path_changed && (!wid || background.backendWorkshopId !== wid);
+-        if(type_changed || is_infobackend || !source || web_wid_changed || other_wallpaper) {
++        const reuseVideo = !type_changed && type === "video" && nowBackend === "mpv"
++                          && backendLoader.item && !backendLoader._outgoing;
++        if(type_changed || is_infobackend || !source || web_wid_changed || (other_wallpaper && !reuseVideo)) {
+             loadBackend();
+         } else {
+             if(path_changed) backendLoader.item.source = path;
+--- a/contents/ui/backend/Mpv.qml
++++ b/contents/ui/backend/Mpv.qml
+@@ -52,6 +52,13 @@
+     // it's ok for toggle, true will always cause a signal at first
+     onStatsChanged: {
+         player.command(["script-binding","stats/display-stats-toggle"]);
++    }
++
++    onSourceChanged: {
++        if (source) {
++            frameShown = false;
++            loadWatchdog.restart();
++        }
+     }
+ 
+     onVideoRateChanged: player.setProperty('speed', videoRate);

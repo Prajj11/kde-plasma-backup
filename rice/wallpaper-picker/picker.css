@@ -1,0 +1,29 @@
+.picker-window {
+    background: rgba(15, 23, 32, 0.97);
+    color: #edf2f7;
+    border: 1px solid #54606d;
+    border-radius: 19px;
+}
+.picker-window label { color: #edf2f7; }
+.picker-window .heading { font-size: 16px; font-weight: 700; }
+.picker-window button, .picker-window entry {
+    color: #edf2f7;
+    background: #222d39;
+    border: 1px solid #394754;
+    border-radius: 10px;
+    box-shadow: none;
+    text-shadow: none;
+}
+.picker-window button:hover, .picker-window entry:focus { border-color: ACCENT; }
+.picker-window button.selected, .picker-window button.primary {
+    background: #34424f;
+    border-color: ACCENT;
+}
+.picker-window button.card {
+    background: #19232e;
+    padding: 6px;
+}
+.picker-window button.card.center {
+    background: #2a3643;
+    border: 2px solid ACCENT;
+}

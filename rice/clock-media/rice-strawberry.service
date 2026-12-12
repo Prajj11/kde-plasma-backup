@@ -1,0 +1,7 @@
+[Unit]
+Description=Open Strawberry Music Player from the Plasma dashboard
+PartOf=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/flatpak run org.strawberrymusicplayer.strawberry

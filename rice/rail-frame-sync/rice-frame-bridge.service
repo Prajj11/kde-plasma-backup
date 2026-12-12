@@ -1,0 +1,12 @@
+[Unit]
+Description=Relay KWin rail popup geometry to the Plasma frame
+PartOf=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=local.rice.Frame
+ExecStart=/usr/bin/python3 %h/.local/share/rice-frame-sync/frame-bridge.py
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target
