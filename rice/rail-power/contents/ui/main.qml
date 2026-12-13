@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ksysguard.sensors as Sensors
 import org.kde.plasma.components as PlasmaComponents
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.workspace.dbus as DBus
 
@@ -16,6 +17,7 @@ PlasmoidItem {
     readonly property string powerIface: "org.kde.Solid.PowerManagement.Actions.PowerProfile"
 
     property string currentProfile: "balanced"
+    property string previewProfile: ""
     property var profileChoices: ["power-saver", "balanced", "performance"]
 
     preferredRepresentation: compactRepresentation
@@ -54,18 +56,17 @@ PlasmoidItem {
                 const v = reply.value
                 cb(v !== null && typeof v === "object" && "value" in v ? v.value : v)
             }
-        }, err => {})
+        }, err => console.warn("Power profile request failed", member, err.message))
     }
 
     function setProfile(p) {
         if (p === currentProfile) return
-        currentProfile = p
-        callPower("setProfile", [p], "(s)", null)
+        callPower("setProfile", [p], "(s)", () => root.refreshProfiles())
     }
 
     function refreshProfiles() {
-        callPower("currentProfile", [], "", v => { if (v) root.currentProfile = v })
-        callPower("profileChoices", [], "", v => { if (v && v.length > 0) root.profileChoices = v })
+        callPower("currentProfile", [], "()", v => { if (v) root.currentProfile = v })
+        callPower("profileChoices", [], "()", v => { if (v && v.length > 0) root.profileChoices = v })
     }
 
     DBus.SignalWatcher {
@@ -78,38 +79,59 @@ PlasmoidItem {
         function dbusprofileChoicesChanged(c) { if (c && c.length > 0) root.profileChoices = c }
     }
 
-    Component.onCompleted: refreshProfiles()
+    property int popupTint: 24
+
+    DBus.SignalWatcher {
+        busType: DBus.BusType.Session
+        service: "local.rice.Frame"
+        path: "/Frame"
+        iface: "local.rice.Frame"
+        function dbusTintChanged(tint) { root.popupTint = tint }
+    }
+
+    Component.onCompleted: {
+        refreshProfiles()
+        DBus.SessionBus.asyncCall({
+            service: "local.rice.Frame", path: "/Frame", iface: "local.rice.Frame",
+            member: "Appearance", arguments: [], signature: "()"
+        }, reply => {
+            root.popupTint = JSON.parse(String(reply.value)).tint
+        }, error => console.warn("Could not read glass settings", error.message))
+    }
 
     // Right-Edge Session Drawer (00:18)
-    RightEdgePower { id: powerDrawer }
+    RightEdgePower {
+        id: powerDrawer
+        tint: root.popupTint / 100
+    }
 
     // Right-Edge Vertical Volume & Brightness OSD (00:19–00:21)
-    RightEdgeOsd { id: osdOverlay }
+    RightEdgeOsd {
+        id: osdOverlay
+        tint: root.popupTint / 100
+    }
 
     compactRepresentation: ColumnLayout {
         spacing: 4
 
         // Power profile toggle
-        Controls.AbstractButton {
+        Item {
             id: profileBtn
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 30
             Layout.preferredHeight: 28
-            Controls.ToolTip.text: i18n("Power profile: %1", root.profileLabel(root.currentProfile))
-            Controls.ToolTip.visible: hovered
-            onClicked: {
-                root.refreshProfiles()
-                root.expanded = !root.expanded
-            }
 
-            background: Rectangle {
+            readonly property bool hovered: profileArea.containsMouse
+
+            Rectangle {
+                anchors.fill: parent
                 radius: 14
                 color: profileBtn.hovered || root.expanded ? systemColors.midlight : systemColors.base
                 border.color: root.currentProfile === "performance" ? "#f389ad" : "#244c5b"
                 border.width: 1
             }
 
-            contentItem: Kirigami.Icon {
+            Kirigami.Icon {
                 anchors.centerIn: parent
                 width: 15
                 height: 15
@@ -119,32 +141,68 @@ PlasmoidItem {
                      : systemColors.accent
                 isMask: true
             }
+
+            MouseArea {
+                id: profileArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (powerDrawer.visible)
+                        powerDrawer.dismiss()
+                    root.refreshProfiles()
+                    root.expanded = !root.expanded
+                }
+            }
+
+            PlasmaCore.ToolTipArea {
+                anchors.fill: parent
+                mainText: i18n("Power Profile")
+                subText: root.profileLabel(root.currentProfile)
+            }
         }
 
         // Right-Edge Power / Session Drawer Trigger
-        Controls.AbstractButton {
+        Item {
             id: sessionBtn
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 30
             Layout.preferredHeight: 28
-            Controls.ToolTip.text: i18n("Session & Power")
-            Controls.ToolTip.visible: hovered
-            onClicked: powerDrawer.toggle()
 
-            background: Rectangle {
+            readonly property bool hovered: sessionArea.containsMouse
+
+            Rectangle {
+                anchors.fill: parent
                 radius: 14
                 color: sessionBtn.hovered || powerDrawer.visible ? "#4a2234" : systemColors.base
                 border.color: sessionBtn.hovered || powerDrawer.visible ? "#f389ad" : "#244c5b"
                 border.width: 1
             }
 
-            contentItem: Kirigami.Icon {
+            Kirigami.Icon {
                 anchors.centerIn: parent
                 width: 15
                 height: 15
                 source: "system-shutdown-symbolic"
                 color: sessionBtn.hovered || powerDrawer.visible ? "#f389ad" : systemColors.windowText
                 isMask: true
+            }
+
+            MouseArea {
+                id: sessionArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    root.expanded = false
+                    powerDrawer.toggle()
+                }
+            }
+
+            PlasmaCore.ToolTipArea {
+                anchors.fill: parent
+                mainText: i18n("Session & Power")
+                subText: i18n("Lock, Log Out, Sleep, Restart, Shut Down")
             }
         }
     }
@@ -175,7 +233,7 @@ PlasmoidItem {
                 }
 
                 PlasmaComponents.Label {
-                    text: i18n("Power profile: %1", root.profileLabel(root.currentProfile))
+                    text: i18n("Power profile: %1", root.profileLabel(root.previewProfile || root.currentProfile))
                     color: systemColors.windowText
                     font.pixelSize: 11
                 }
@@ -197,8 +255,8 @@ PlasmoidItem {
 
                         Layout.preferredWidth: 42
                         Layout.preferredHeight: 42
-                        Controls.ToolTip.text: root.profileLabel(modelData)
-                        Controls.ToolTip.visible: hovered
+                        hoverEnabled: true
+                        onHoveredChanged: root.previewProfile = hovered ? modelData : ""
                         onClicked: root.setProfile(modelData)
 
                         background: Rectangle {

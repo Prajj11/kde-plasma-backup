@@ -1,21 +1,15 @@
 {
     "playlists": [
         {
-            "id": "rice-lightweight-videos",
-            "name": "Smooth desktop videos",
-            "mode": "sequential",
-            "interval_min": 1440,
             "created": 1797014123777,
-            "modified": 1797090232594,
+            "id": "rice-lightweight-videos",
+            "interval_min": 1440,
             "items": [
                 {
-                    "workshop_id": "2776343595"
+                    "workshop_id": "video:00000000b89874ec"
                 },
                 {
                     "workshop_id": "video:000000000c076994"
-                },
-                {
-                    "workshop_id": "2883831158"
                 },
                 {
                     "workshop_id": "3326835535"
@@ -28,6 +22,9 @@
                 },
                 {
                     "workshop_id": "3641922028"
+                },
+                {
+                    "workshop_id": "2776343595"
                 },
                 {
                     "workshop_id": "video:00000000b4e4d7bc"
@@ -49,6 +46,9 @@
                 },
                 {
                     "workshop_id": "video:00000000e3385927"
+                },
+                {
+                    "workshop_id": "2883831158"
                 },
                 {
                     "workshop_id": "video:0000000010311ea0"
@@ -123,31 +123,10 @@
                     "workshop_id": "video:00000000f56309e0"
                 },
                 {
-                    "workshop_id": "video:0000000006fe0110"
-                },
-                {
                     "workshop_id": "video:0000000084cbab60"
                 },
                 {
-                    "workshop_id": "video:00000000373bde00"
-                },
-                {
-                    "workshop_id": "video:000000008276591c"
-                },
-                {
                     "workshop_id": "video:00000000c020daf4"
-                },
-                {
-                    "workshop_id": "video:00000000968c0bc0"
-                },
-                {
-                    "workshop_id": "video:00000000caa77264"
-                },
-                {
-                    "workshop_id": "video:00000000a4269c8c"
-                },
-                {
-                    "workshop_id": "video:000000006e96ea50"
                 },
                 {
                     "workshop_id": "video:00000000f814cf08"
@@ -162,28 +141,16 @@
                     "workshop_id": "video:000000000e8dec54"
                 },
                 {
-                    "workshop_id": "video:0000000099421bbc"
-                },
-                {
                     "workshop_id": "video:000000001b908858"
                 },
                 {
                     "workshop_id": "video:000000000cbe3e14"
                 },
                 {
-                    "workshop_id": "video:00000000cdafead0"
-                },
-                {
                     "workshop_id": "video:0000000043d696a0"
                 },
                 {
                     "workshop_id": "video:00000000c4302ec0"
-                },
-                {
-                    "workshop_id": "video:0000000085048354"
-                },
-                {
-                    "workshop_id": "video:000000003523ecf0"
                 },
                 {
                     "workshop_id": "1442092399"
@@ -228,21 +195,78 @@
                     "workshop_id": "3658850890"
                 },
                 {
-                    "workshop_id": "3670368958"
+                    "workshop_id": "video:0000000017c67e74"
                 },
                 {
-                    "workshop_id": "3318192633"
+                    "workshop_id": "video:0000000093c72478"
                 },
                 {
-                    "workshop_id": "3304727118"
+                    "workshop_id": "video:00000000aae36bfd"
                 },
                 {
-                    "workshop_id": "2148692850"
+                    "workshop_id": "video:000000007c63cc64"
                 },
                 {
-                    "workshop_id": "1457730554"
+                    "workshop_id": "video:000000007bee6378"
+                },
+                {
+                    "workshop_id": "video:00000000b5e063a4"
+                },
+                {
+                    "workshop_id": "video:00000000ab53d088"
+                },
+                {
+                    "workshop_id": "video:00000000b1549be0"
+                },
+                {
+                    "workshop_id": "video:0000000034d0b6ec"
+                },
+                {
+                    "workshop_id": "video:000000008991fdbc"
+                },
+                {
+                    "workshop_id": "video:00000000e7189138"
+                },
+                {
+                    "workshop_id": "video:0000000073fd5ccc"
+                },
+                {
+                    "workshop_id": "video:00000000e26a5b3c"
+                },
+                {
+                    "workshop_id": "video:00000000b94c98c0"
+                },
+                {
+                    "workshop_id": "video:00000000341df2f4"
+                },
+                {
+                    "workshop_id": "video:00000000f62f0928"
+                },
+                {
+                    "workshop_id": "video:00000000b3a77180"
+                },
+                {
+                    "workshop_id": "video:000000007c33909f"
+                },
+                {
+                    "workshop_id": "video:00000000022b7a3c"
+                },
+                {
+                    "workshop_id": "video:0000000005b7a994"
+                },
+                {
+                    "workshop_id": "video:000000000576610c"
+                },
+                {
+                    "workshop_id": "video:00000000df2cd58c"
+                },
+                {
+                    "workshop_id": "video:00000000c5a36c6c"
                 }
-            ]
+            ],
+            "mode": "sequential",
+            "modified": 1797176171,
+            "name": "Smooth desktop videos"
         }
     ],
     "version": 1

@@ -27,16 +27,15 @@ sortMode=-1
 
 [Containments][1][Wallpaper][com.github.captsilver.wallpaperEngineKde][General]
 ActivePlaylistId=rice-lightweight-videos
-CurrentItemIndex=13
 MpvPowerSaving=true
 PerOptChanged=2
-PlaylistsReloadSeq=15
-RiceWallpaperSelection={"id": "1160682576", "playlist": "rice-lightweight-videos", "index": 33, "count": 78, "nonce": "0385328f3b1346c8bd75ed7f49a695bd"}
+PlaylistsReloadSeq=37
+RiceWallpaperSelection={"id": "video:00000000b89874ec", "playlist": "rice-lightweight-videos", "index": 0, "count": 86, "nonce": "6e852739455c423d86219c89365eed1e"}
 SteamLibraryPath[$e]=$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam
 SystemAudioCapture=false
 VideoFolderPath=/home/prajwalnaik/.local/share/wekde/smooth-videos
-WallpaperSource=file:/home/prajwalnaik/.local/share/wekde/smooth-videos/Silent katana (3673274500, smooth).webm+video
-WallpaperWorkShopId=video:00000000e3385927
+WallpaperSource=file:/home/prajwalnaik/.local/share/wekde/smooth-videos/Miku Monitoring (3585875739, light).mp4+video
+WallpaperWorkShopId=video:00000000b89874ec
 
 [Containments][1][Wallpaper][org.kde.image][General]
 Image=file:///home/prajwalnaik/Pictures/New Pics/532559.jpg
@@ -66,9 +65,6 @@ global=Meta+Space
 immutability=1
 plugin=org.kde.plasma.icontasks
 
-[Containments][113][Applets][89][Configuration][General]
-launchers=applications:systemsettings.desktop,applications:org.kde.discover.desktop,preferred://filemanager,preferred://browser,applications:com.brave.Browser.desktop
-
 [Containments][113][General]
 AppletOrder=122;89
 
@@ -88,6 +84,10 @@ plugin=local.rice.clockmedia
 [Containments][120][Applets][121][Configuration]
 popupHeight=271
 popupWidth=548
+
+[Containments][120][Applets][121][Configuration][ConfigDialog]
+DialogHeight=630
+DialogWidth=810
 
 [Containments][120][Applets][121][Shortcuts]
 global=Meta+S
@@ -198,7 +198,7 @@ popupWidth=664
 
 [Containments][86][Applets][87][Configuration][General]
 favoritesPortedToKAstats=true
-icon=miku-rail
+icon=miku-launcher
 
 [Containments][86][Applets][91]
 activityId=

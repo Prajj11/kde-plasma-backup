@@ -14,11 +14,12 @@ trap 'rm -r -- "$stage"' EXIT
 cp -a "$system/contents/lockscreen" "$stage/lockscreen"
 (cd "$stage/lockscreen" && git apply --check "$source_dir/layout.patch" && git apply "$source_dir/layout.patch")
 cp "$source_dir/"{PixelClock,UnlockLayout}.qml "$stage/lockscreen/"
+rm -rf -- "$destination/metadata.json" "$destination/contents"
 install -d "$destination/contents/lockscreen"
-ln -sfn "$system/metadata.json" "$destination/metadata.json"
+cp -a "$system/metadata.json" "$destination/metadata.json"
 for entry in "$system"/contents/*; do
     if [[ "${entry##*/}" != lockscreen ]]; then
-        ln -sfn "$entry" "$destination/contents/${entry##*/}"
+        cp -a "$entry" "$destination/contents/${entry##*/}"
     fi
 done
 cp -a "$stage/lockscreen/." "$destination/contents/lockscreen/"

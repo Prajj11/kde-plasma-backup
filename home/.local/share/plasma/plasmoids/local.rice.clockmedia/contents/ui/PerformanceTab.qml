@@ -9,7 +9,7 @@ Item {
     required property var app
     property bool active: false
     implicitWidth: 790
-    implicitHeight: 360
+    implicitHeight: contentLayout.implicitHeight + 2 * contentLayout.anchors.margins
     property var networkHistory: []
 
     Sensors.Sensor { id: gpuName; sensorId: "gpu/gpu0/name"; enabled: tab.active }
@@ -252,6 +252,7 @@ Item {
     }
 
     ColumnLayout {
+        id: contentLayout
         anchors.fill: parent
         anchors.margins: 10
         spacing: 10

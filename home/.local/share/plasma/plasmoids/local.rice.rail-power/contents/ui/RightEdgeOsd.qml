@@ -3,11 +3,13 @@ import QtQuick.Layouts
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.private.volume as Volume
 import org.kde.plasma.workspace.dbus as DBus
 
-Window {
+PlasmaCore.Window {
     id: osd
+    required property real tint
     SystemPalette { id: systemColors; colorGroup: SystemPalette.Active }
     property real progress: 0
     property bool showing: false
@@ -209,7 +211,7 @@ Window {
         bottomLeftRadius: 22
         topRightRadius: 0
         bottomRightRadius: 0
-        color: osd.shellColor
+        color: Qt.rgba(osd.shellColor.r, osd.shellColor.g, osd.shellColor.b, osd.tint)
         clip: true
 
         ColumnLayout {

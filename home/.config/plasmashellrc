@@ -34,6 +34,7 @@ alignment=132
 floating=0
 panelLengthMode=0
 panelOpacity=2
+panelVisibility=0
 shell=org.kde.plasma.desktop
 
 [PlasmaViews][Panel 86][Defaults]

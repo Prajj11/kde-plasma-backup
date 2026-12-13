@@ -1,14 +1,16 @@
 [Desktops]
 Id_1=64700589-bf5c-4e10-8bf0-b8a2a9c29e02
-Id_2=804701cd-c8ee-4f5b-af9a-494291e88c72
-Id_3=db942d11-7723-4aaf-a7a2-c78bcbf57b34
 Name_1=Study
-Name_2=Web
-Name_3=Media
-Number=3
+Number=1
 Rows=1
 
+[Effect-blur]
+BlurStrength=8
+NoiseStrength=13
+Saturation=373
+
 [Plugins]
+blurEnabled=false
 dynamic_workspacesEnabled=false
 poloniumEnabled=false
 rice-frame-syncEnabled=true

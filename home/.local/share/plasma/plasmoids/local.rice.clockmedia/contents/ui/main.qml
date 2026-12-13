@@ -22,6 +22,60 @@ PlasmoidItem {
     property date displayedMonth: new Date(now.getFullYear(), now.getMonth(), 1)
     property int currentTab: 0
 
+    property int popupTint: 24
+    property int blurStrength: 15
+    property string railMode: "translucent"
+    property string glassError: ""
+
+    function glassCall(method, args, signature, onSuccess) {
+        DBus.SessionBus.asyncCall({
+            service: "local.rice.Frame", path: "/Frame", iface: "local.rice.Frame",
+            member: method, arguments: args, signature: signature
+        }, reply => {
+            root.glassError = ""
+            if (onSuccess)
+                onSuccess(reply.value)
+        }, error => {
+            root.glassError = i18n("Could not update glass settings: %1", error.message)
+        })
+    }
+
+    function refreshGlass() {
+        glassCall("Appearance", [], "()", value => {
+            const state = JSON.parse(String(value))
+            root.popupTint = state.tint
+            root.blurStrength = state.blur
+            root.railMode = state.rail
+        })
+    }
+
+    function savePopupTint() {
+        glassCall("SetTint", [String(popupTint)], "(s)")
+    }
+
+    function saveBlur() {
+        glassCall("SetBlur", [String(blurStrength)], "(s)")
+    }
+
+    function setRailMode(mode) {
+        glassCall("SetRailMode", [mode], "(s)", () => { root.railMode = mode })
+    }
+
+    DBus.SignalWatcher {
+        busType: DBus.BusType.Session
+        service: "local.rice.Frame"
+        path: "/Frame"
+        iface: "local.rice.Frame"
+        function dbusTintChanged(tint) { root.popupTint = tint }
+    }
+
+    readonly property alias weather: weatherData
+
+    WeatherData {
+        id: weatherData
+        active: root.dashboardOpen && root.currentTab === 0
+    }
+
     Loader {
         id: batterySource
         active: !root.launcherMode
@@ -90,6 +144,7 @@ PlasmoidItem {
     toolTipSubText: launcherMode ? "" : Qt.formatDate(now, Qt.locale().dateFormat(Locale.LongFormat))
 
     Component.onCompleted: {
+        root.refreshGlass()
         if (edgeMode && Plasmoid.hasOwnProperty("activationTogglesExpanded"))
             Plasmoid.activationTogglesExpanded = false
     }
@@ -105,6 +160,7 @@ PlasmoidItem {
     EdgeDrawer {
         id: drawer
         shellColor: root.surface
+        tint: root.popupTint / 100
         outlineColor: root.borderSubtle
         bottom: root.launcherMode
         title: root.launcherMode ? i18n("Application launcher") : i18n("Dashboard")
@@ -286,19 +342,25 @@ PlasmoidItem {
         Item {
             id: dash
             readonly property var tabsMeta: [
-                { title: i18n("Dashboard"), icon: "view-dashboard-symbolic", height: 332 },
-                { title: i18n("Media"), icon: "audio-x-generic-symbolic", height: 248 },
-                { title: i18n("Performance"), icon: "utilities-system-monitor-symbolic", height: 360 }
+                { title: i18n("Dashboard"), icon: "view-dashboard-symbolic" },
+                { title: i18n("Media"), icon: "audio-x-generic-symbolic" },
+                { title: i18n("Performance"), icon: "utilities-system-monitor-symbolic" },
+                { title: i18n("Glass"), icon: "preferences-desktop-effects-symbolic" }
             ]
 
-            implicitWidth: root.currentTab === 2 ? 800 : 720
-            implicitHeight: 58 + tabsMeta[root.currentTab].height
+            readonly property Item activeTab: [overview, mediaTab, performance, glass][root.currentTab]
+
+            implicitWidth: root.currentTab === 0 ? overview.implicitWidth
+                : root.currentTab === 2 ? 800 : root.currentTab === 3 ? 620 : 720
+            implicitHeight: tabBar.implicitHeight + dashboardLayout.anchors.topMargin
+                + dashboardLayout.anchors.bottomMargin + tabBody.implicitHeight
             Layout.minimumWidth: 620
-            Layout.preferredWidth: 720
+            Layout.preferredWidth: implicitWidth
             Layout.minimumHeight: implicitHeight
             Layout.preferredHeight: implicitHeight
 
             ColumnLayout {
+                id: dashboardLayout
                 anchors.fill: parent
                 anchors.leftMargin: 10
                 anchors.rightMargin: 10
@@ -310,7 +372,8 @@ PlasmoidItem {
                 Item {
                     id: tabBar
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 46
+                    implicitHeight: 46
+                    Layout.preferredHeight: implicitHeight
 
                     RowLayout {
                         id: tabRow
@@ -389,10 +452,13 @@ PlasmoidItem {
 
                 // Active Tab Body
                 Item {
+                    id: tabBody
+                    implicitHeight: dash.activeTab.implicitHeight + dash.activeTab.anchors.topMargin
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
                     DashboardTab {
+                        id: overview
                         anchors.fill: parent
                         app: root
                         active: root.dashboardOpen && root.currentTab === 0
@@ -400,6 +466,7 @@ PlasmoidItem {
                     }
 
                     MediaTab {
+                        id: mediaTab
                         anchors.fill: parent
                         app: root
                         active: root.dashboardOpen && root.currentTab === 1
@@ -407,10 +474,19 @@ PlasmoidItem {
                     }
 
                     PerformanceTab {
+                        id: performance
                         anchors.fill: parent
                         app: root
                         active: root.dashboardOpen && root.currentTab === 2
                         visible: root.currentTab === 2
+                    }
+                    GlassTab {
+                        id: glass
+                        anchors.fill: parent
+                        anchors.topMargin: 8
+                        app: root
+                        active: root.dashboardOpen && root.currentTab === 3
+                        visible: root.currentTab === 3
                     }
 
                 }

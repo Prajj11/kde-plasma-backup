@@ -1,0 +1,10 @@
+[Libinput][1267][12818][ASUE1305:00 04F3:3212 Mouse]
+ScrollFactor=3
+
+[Libinput][1267][12818][ASUE1305:00 04F3:3212 Touchpad]
+Enabled=true
+NaturalScroll=true
+
+[Mouse]
+cursorSize=30
+cursorTheme=catppuccin-mocha-teal-cursors

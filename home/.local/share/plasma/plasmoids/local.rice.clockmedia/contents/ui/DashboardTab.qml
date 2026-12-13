@@ -9,52 +9,45 @@ Item {
     id: tab
     required property var app
     property bool active: false
+    property string detail: ""
+    property Item returnFocus: null
+    property date selectedDate: app.now
+    readonly property bool overviewVisible: active && detail === ""
 
-    implicitWidth: 660
-    implicitHeight: 332
-
-    // Live weather via wttr.in (cached every 30 min, graceful offline fallback)
-    property string weatherTemp: "--°C"
-    property string weatherDesc: "Weather"
-    property string weatherIcon: "weather-clouds-symbolic"
-    property double lastWeatherFetch: 0
-
-    function fetchWeather() {
-        const nowMs = Date.now()
-        if (nowMs - lastWeatherFetch < 30 * 60 * 1000 && weatherTemp !== "--°C")
-            return
-        lastWeatherFetch = nowMs
-        const xhr = new XMLHttpRequest()
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState === XMLHttpRequest.DONE && xhr.status === 200) {
-                try {
-                    const data = JSON.parse(xhr.responseText)
-                    const cur = data.current_condition[0]
-                    tab.weatherTemp = cur.temp_C + "°C"
-                    const desc = (cur.weatherDesc && cur.weatherDesc[0]) ? cur.weatherDesc[0].value : ""
-                    tab.weatherDesc = desc || "Clear"
-                    const code = parseInt(cur.weatherCode, 10)
-                    if (code === 113) tab.weatherIcon = "weather-clear-symbolic"
-                    else if (code === 116) tab.weatherIcon = "weather-few-clouds-symbolic"
-                    else if (code >= 176 && code <= 359) tab.weatherIcon = "weather-showers-scattered-symbolic"
-                    else if (code >= 386) tab.weatherIcon = "weather-storm-symbolic"
-                    else tab.weatherIcon = "weather-clouds-symbolic"
-                } catch (e) {}
-            }
-        }
-        xhr.open("GET", "https://wttr.in/?format=j1")
-        xhr.send()
+    onActiveChanged: if (!active) {
+        detail = ""
+        returnFocus = null
     }
 
-    onActiveChanged: if (active) fetchWeather()
-    Component.onCompleted: fetchWeather()
+    function openDetail(page, card) {
+        returnFocus = card
+        detail = page
+        Qt.callLater(() => detailLoader.item?.focusBack())
+    }
+
+    function closeDetail() {
+        detail = ""
+        returnFocus?.forceActiveFocus()
+        returnFocus = null
+    }
+
+    function openCalendar(date) {
+        selectedDate = date
+        app.displayedMonth = new Date(date.getFullYear(), date.getMonth(), 1)
+        openDetail("calendar", overviewCalendar)
+    }
+
+    implicitWidth: detail === "load" ? 800 : 720
+    implicitHeight: detail
+        ? (detailLoader.item?.implicitHeight ?? 0) + 2 * detailLoader.anchors.margins
+        : contentLayout.implicitHeight + 2 * contentLayout.anchors.margins
 
     // Lightweight sensors polled only while Dashboard tab is visible
-    Sensors.Sensor { id: osName; sensorId: "os/system/prettyName"; enabled: tab.active }
-    Sensors.Sensor { id: uptimeSensor; sensorId: "os/system/uptime"; enabled: tab.active; updateRateLimit: 5000 }
-    Sensors.Sensor { id: cpuUsage; sensorId: "cpu/all/usage"; enabled: tab.active; updateRateLimit: 1500 }
-    Sensors.Sensor { id: gpuUsage; sensorId: "gpu/gpu0/usage"; enabled: tab.active; updateRateLimit: 1500 }
-    Sensors.Sensor { id: memPercent; sensorId: "memory/physical/usedPercent"; enabled: tab.active; updateRateLimit: 2000 }
+    Sensors.Sensor { id: osName; sensorId: "os/system/prettyName"; enabled: tab.overviewVisible }
+    Sensors.Sensor { id: uptimeSensor; sensorId: "os/system/uptime"; enabled: tab.overviewVisible; updateRateLimit: 5000 }
+    Sensors.Sensor { id: cpuUsage; sensorId: "cpu/all/usage"; enabled: tab.overviewVisible; updateRateLimit: 1500 }
+    Sensors.Sensor { id: gpuUsage; sensorId: "gpu/gpu0/usage"; enabled: tab.overviewVisible; updateRateLimit: 1500 }
+    Sensors.Sensor { id: memPercent; sensorId: "memory/physical/usedPercent"; enabled: tab.overviewVisible; updateRateLimit: 2000 }
 
     function formatUptime(sec) {
         const s = Math.max(0, Math.floor(Number(sec) || 0))
@@ -66,7 +59,254 @@ Item {
         return i18n("Up %1 min", m)
     }
 
+    component SummaryButton: Controls.AbstractButton {
+        id: summary
+        hoverEnabled: true
+
+        background: Rectangle {
+            radius: 16
+            color: summary.hovered ? tab.app.accentOn(tab.app.cardBg, 0.13) : tab.app.cardBg
+            border.color: summary.hovered || summary.visualFocus ? tab.app.accentBright : tab.app.borderSubtle
+            border.width: 1
+        }
+    }
+
+    Loader {
+        id: detailLoader
+        anchors.fill: parent
+        anchors.margins: 10
+        active: tab.detail !== ""
+        sourceComponent: ({
+            weather: weatherDetail,
+            clock: clockDetail,
+            calendar: calendarDetail,
+            load: loadDetail
+        })[tab.detail] ?? null
+    }
+
+    Component {
+        id: weatherDetail
+
+        HourlyForecast {
+            app: tab.app
+            onBackRequested: tab.closeDetail()
+        }
+    }
+
+    Component {
+        id: clockDetail
+
+        ColumnLayout {
+            spacing: 8
+
+            function focusBack() { clockBack.forceActiveFocus() }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                PlasmaComponents.Button {
+                    id: clockBack
+                    icon.name: "go-previous-symbolic"
+                    text: i18n("Back")
+                    onClicked: tab.closeDetail()
+                }
+
+                PlasmaComponents.Label {
+                    Layout.fillWidth: true
+                    text: i18n("Clock")
+                    color: tab.app.text
+                    font.bold: true
+                }
+
+                PlasmaComponents.Label {
+                    text: Qt.formatDate(tab.app.now, "dddd, d MMMM yyyy")
+                    color: tab.app.mutedText
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                TimeCard {
+                    caption: i18n("Local time")
+                    time: Qt.formatTime(tab.app.now, "HH:mm:ss")
+                    zone: Qt.formatDateTime(tab.app.now, "tttt")
+                }
+
+                TimeCard {
+                    caption: i18n("UTC")
+                    time: tab.app.now.toISOString().slice(11, 19)
+                    zone: tab.app.now.toISOString().slice(0, 10)
+                }
+            }
+        }
+    }
+
+    component TimeCard: Rectangle {
+        id: timeCard
+        required property string caption
+        required property string time
+        required property string zone
+
+        Layout.fillWidth: true
+        implicitHeight: timeLabels.implicitHeight + 20
+        radius: 14
+        color: tab.app.cardBg
+        border.color: tab.app.borderSubtle
+
+        ColumnLayout {
+            id: timeLabels
+            anchors.centerIn: parent
+            spacing: 2
+
+            PlasmaComponents.Label {
+                Layout.alignment: Qt.AlignHCenter
+                text: timeCard.caption
+                color: tab.app.mutedText
+            }
+            PlasmaComponents.Label {
+                Layout.alignment: Qt.AlignHCenter
+                text: timeCard.time
+                color: tab.app.text
+                font.pixelSize: 32
+                font.bold: true
+                font.family: "monospace"
+            }
+            PlasmaComponents.Label {
+                Layout.alignment: Qt.AlignHCenter
+                text: timeCard.zone
+                color: tab.app.mutedText
+            }
+        }
+    }
+
+    Component {
+        id: calendarDetail
+
+        ColumnLayout {
+            spacing: 8
+
+            function focusBack() { calendarBack.forceActiveFocus() }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                PlasmaComponents.Button {
+                    id: calendarBack
+                    icon.name: "go-previous-symbolic"
+                    text: i18n("Back")
+                    onClicked: tab.closeDetail()
+                }
+
+                PlasmaComponents.Label {
+                    Layout.fillWidth: true
+                    text: i18n("Calendar")
+                    color: tab.app.text
+                    font.bold: true
+                }
+
+                PlasmaComponents.Button {
+                    text: i18n("Today")
+                    onClicked: {
+                        tab.selectedDate = tab.app.now
+                        tab.app.displayedMonth = new Date(tab.selectedDate.getFullYear(), tab.selectedDate.getMonth(), 1)
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                DashboardCalendar {
+                    app: tab.app
+                    selectedDate: tab.selectedDate
+                    detailMode: true
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 245
+                    onDayActivated: date => {
+                        tab.selectedDate = date
+                        if (date.getMonth() !== tab.app.displayedMonth.getMonth()
+                            || date.getFullYear() !== tab.app.displayedMonth.getFullYear())
+                            tab.app.displayedMonth = new Date(date.getFullYear(), date.getMonth(), 1)
+                    }
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: 190
+                    Layout.fillHeight: true
+                    radius: 16
+                    color: tab.app.cardBg
+                    border.color: tab.app.borderSubtle
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: 3
+
+                        PlasmaComponents.Label {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: Qt.formatDate(tab.selectedDate, "dddd")
+                            color: tab.app.mutedText
+                        }
+                        PlasmaComponents.Label {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: Qt.formatDate(tab.selectedDate, "d")
+                            color: tab.app.accentBright
+                            font.pixelSize: 52
+                            font.bold: true
+                        }
+                        PlasmaComponents.Label {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: Qt.formatDate(tab.selectedDate, "MMMM yyyy")
+                            color: tab.app.text
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: loadDetail
+
+        ColumnLayout {
+            spacing: 0
+
+            function focusBack() { loadBack.forceActiveFocus() }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                PlasmaComponents.Button {
+                    id: loadBack
+                    icon.name: "go-previous-symbolic"
+                    text: i18n("Back")
+                    onClicked: tab.closeDetail()
+                }
+
+                PlasmaComponents.Label {
+                    Layout.fillWidth: true
+                    text: i18n("System load")
+                    color: tab.app.text
+                    font.bold: true
+                }
+            }
+
+            PerformanceTab {
+                Layout.fillWidth: true
+                app: tab.app
+                active: tab.active && tab.detail === "load"
+            }
+        }
+    }
+
     ColumnLayout {
+        id: contentLayout
+        visible: tab.detail === ""
         anchors.fill: parent
         anchors.margins: 10
         spacing: 10
@@ -79,161 +319,81 @@ Item {
             Layout.maximumHeight: 220
             spacing: 10
 
-            // Stacked clock
-            Rectangle {
+            SummaryButton {
+                id: clockCard
                 Layout.preferredWidth: 112
                 Layout.fillHeight: true
-                radius: 16
-                color: tab.app.cardBg
-                border.color: tab.app.borderSubtle
-                border.width: 1
+                Accessible.name: i18n("Open clock details")
+                onClicked: tab.openDetail("clock", clockCard)
 
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    spacing: 2
-
-                    PlasmaComponents.Label {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: Qt.formatTime(tab.app.now, "HH")
-                        color: tab.app.text
-                        font.pixelSize: 36
-                        font.bold: true
-                    }
-
-                    Row {
-                        Layout.alignment: Qt.AlignHCenter
-                        spacing: 4
-                        Repeater {
-                            model: 3
-                            Rectangle {
-                                width: 4
-                                height: 4
-                                radius: 2
-                                color: index === 1 ? tab.app.pinkAccent : tab.app.accentBright
-                                opacity: (tab.app.now.getSeconds() % 2 === 0) ? 1.0 : 0.45
-                                Behavior on opacity { NumberAnimation { duration: 250 } }
-                            }
-                        }
-                    }
-
-                    PlasmaComponents.Label {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: Qt.formatTime(tab.app.now, "mm")
-                        color: tab.app.accentBright
-                        font.pixelSize: 36
-                        font.bold: true
-                    }
-
-                    PlasmaComponents.Label {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.topMargin: 6
-                        text: Qt.formatDate(tab.app.now, "ddd, d")
-                        color: tab.app.mutedText
-                        font.pixelSize: 12
-                    }
-                }
-            }
-
-            // Clean Calendar Grid
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                radius: 16
-                color: tab.app.cardBg
-                border.color: tab.app.borderSubtle
-                border.width: 1
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 10
-                    spacing: 4
-
-                    RowLayout {
-                        Layout.fillWidth: true
-
-                        PlasmaComponents.ToolButton {
-                            icon.name: "go-previous-symbolic"
-                            display: Controls.AbstractButton.IconOnly
-                            Layout.preferredWidth: 26
-                            Layout.preferredHeight: 26
-                            onClicked: tab.app.changeMonth(-1)
-                        }
+                contentItem: Item {
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: 2
 
                         PlasmaComponents.Label {
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignHCenter
-                            text: Qt.formatDate(tab.app.displayedMonth, "MMMM yyyy")
+                            Layout.alignment: Qt.AlignHCenter
+                            text: Qt.formatTime(tab.app.now, "HH")
                             color: tab.app.text
-                            font.bold: true
-                            font.pixelSize: 13
-                        }
-
-                        PlasmaComponents.ToolButton {
-                            icon.name: "go-next-symbolic"
-                            display: Controls.AbstractButton.IconOnly
-                            Layout.preferredWidth: 26
-                            Layout.preferredHeight: 26
-                            onClicked: tab.app.changeMonth(1)
-                        }
-                    }
-
-                    Controls.DayOfWeekRow {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        locale: Qt.locale()
-                        delegate: PlasmaComponents.Label {
-                            required property var model
-                            text: model.shortName.substring(0, 3)
-                            color: tab.app.mutedText
-                            horizontalAlignment: Text.AlignHCenter
-                            font.pixelSize: 12
+                            font.pixelSize: 36
                             font.bold: true
                         }
-                    }
 
-                    Controls.MonthGrid {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        spacing: 1
-                        locale: Qt.locale()
-                        month: tab.app.displayedMonth.getMonth()
-                        year: tab.app.displayedMonth.getFullYear()
-                        delegate: Item {
-                            required property var model
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: Math.min(parent.width, parent.height, 26)
-                                height: width
-                                radius: width / 2
-                                color: parent.model.today ? tab.app.accentBright : "transparent"
-
-                                PlasmaComponents.Label {
-                                    anchors.centerIn: parent
-                                    text: parent.parent.model.day
-                                    color: parent.parent.model.today
-                                        ? tab.app.accentText
-                                        : (parent.parent.model.month === tab.app.displayedMonth.getMonth()
-                                            ? tab.app.text : tab.app.mutedText)
-                                    font.bold: parent.parent.model.today
-                                    font.pixelSize: 12
+                        Row {
+                            Layout.alignment: Qt.AlignHCenter
+                            spacing: 4
+                            Repeater {
+                                model: 3
+                                Rectangle {
+                                    width: 4
+                                    height: 4
+                                    radius: 2
+                                    color: index === 1 ? tab.app.pinkAccent : tab.app.accentBright
+                                    opacity: (tab.app.now.getSeconds() % 2 === 0) ? 1.0 : 0.45
+                                    Behavior on opacity { NumberAnimation { duration: 250 } }
                                 }
                             }
                         }
+
+                        PlasmaComponents.Label {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: Qt.formatTime(tab.app.now, "mm")
+                            color: tab.app.accentBright
+                            font.pixelSize: 36
+                            font.bold: true
+                        }
+
+                        PlasmaComponents.Label {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.topMargin: 6
+                            text: Qt.formatDate(tab.app.now, "ddd, d")
+                            color: tab.app.mutedText
+                            font.pixelSize: 12
+                        }
                     }
                 }
             }
 
-            Rectangle {
+            DashboardCalendar {
+                id: overviewCalendar
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                app: tab.app
+                onDayActivated: date => tab.openCalendar(date)
+                onOpenRequested: tab.openCalendar(tab.app.displayedMonth.getTime() ===
+                    new Date(tab.app.now.getFullYear(), tab.app.now.getMonth(), 1).getTime()
+                    ? tab.app.now : tab.app.displayedMonth)
+            }
+
+            SummaryButton {
+                id: loadCard
                 Layout.preferredWidth: 157
                 Layout.fillHeight: true
-                radius: 16
-                color: tab.app.cardBg
-                border.color: tab.app.borderSubtle
-                border.width: 1
+                padding: 12
+                Accessible.name: i18n("Open system load details")
+                onClicked: tab.openDetail("load", loadCard)
 
-                ColumnLayout {
-                    anchors.fill: parent
-                    anchors.margins: 12
+                contentItem: ColumnLayout {
                     spacing: 6
 
                     PlasmaComponents.Label {
@@ -316,22 +476,22 @@ Item {
             Layout.maximumHeight: 82
             spacing: 10
 
-            // Weather Card
-            Rectangle {
+            SummaryButton {
+                id: weatherCard
                 Layout.preferredWidth: 147
                 Layout.fillHeight: true
-                radius: 16
-                color: tab.app.cardBg
-                border.color: tab.app.borderSubtle
-                border.width: 1
+                padding: 12
+                Accessible.name: i18n("Show hourly forecast for %1", tab.app.weather.location)
+                onClicked: {
+                    tab.app.weather.refresh()
+                    tab.openDetail("weather", weatherCard)
+                }
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 12
+                contentItem: RowLayout {
                     spacing: 10
 
                     Kirigami.Icon {
-                        source: tab.weatherIcon
+                        source: tab.app.weather.icon
                         Layout.preferredWidth: 34
                         Layout.preferredHeight: 34
                         color: tab.app.accentBright
@@ -343,16 +503,23 @@ Item {
                         spacing: 1
 
                         PlasmaComponents.Label {
-                            text: tab.weatherTemp
+                            text: tab.app.weather.displayTemperature
                             color: tab.app.text
                             font.pixelSize: 21
                             font.bold: true
                         }
                         PlasmaComponents.Label {
                             Layout.fillWidth: true
-                            text: tab.weatherDesc
+                            text: tab.app.weather.displayCondition
                             color: tab.app.mutedText
                             font.pixelSize: 12
+                            elide: Text.ElideRight
+                        }
+                        PlasmaComponents.Label {
+                            Layout.fillWidth: true
+                            text: tab.app.weather.location
+                            color: tab.app.mutedText
+                            font.pixelSize: 10
                             elide: Text.ElideRight
                         }
                     }
@@ -381,15 +548,12 @@ Item {
                         border.color: tab.app.accentBright
                         border.width: 1.5
 
-                        Image {
+                        Kirigami.Icon {
                             anchors.centerIn: parent
                             width: 42
                             height: 42
-                            source: Qt.resolvedUrl("miku-rail.svg")
-                            sourceSize.width: width * 2
-                            sourceSize.height: height * 2
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
+                            source: "miku-launcher"
+                            isMask: false
                         }
                     }
 

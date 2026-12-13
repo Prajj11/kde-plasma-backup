@@ -126,7 +126,7 @@ def changed(*_):
     global pending
     if pending:
         GLib.source_remove(pending)
-    pending = GLib.timeout_add(1500, run_scheduled)
+    pending = GLib.timeout_add(350, run_scheduled)
 
 
 bus.signal_subscribe(SERVICE, INTERFACE, "WallpaperChanged", PATH, None, Gio.DBusSignalFlags.NONE, changed)

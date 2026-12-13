@@ -2,9 +2,11 @@ import QtQuick
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
+import org.kde.plasma.core as PlasmaCore
 
-Window {
+PlasmaCore.Window {
     id: drawer
+    required property real tint
     required property bool bottom
     required property Component drawerContent
     property real progress: 0
@@ -36,14 +38,15 @@ Window {
         }
     }
 
-    width: Math.round(targetBodyWidth) + wingRadius * 2
+    width: Math.round(targetBodyWidth) + (bottom ? wingRadius * 2 : 0)
     height: Math.round(contentHeight) + (bottom ? 0 : topGap)
 
     LayerShell.Window.anchors: bottom ? LayerShell.Window.AnchorBottom : LayerShell.Window.AnchorTop
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
     LayerShell.Window.exclusionZone: -1
     LayerShell.Window.scope: bottom ? "rice-launcher" : "rice-dashboard"
-    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
+    LayerShell.Window.keyboardInteractivity: opening && loader.item?.wallpaperMode === true
+        ? LayerShell.Window.KeyboardInteractivityExclusive : LayerShell.Window.KeyboardInteractivityOnDemand
     LayerShell.Window.activateOnShow: true
 
     function toggle() {
@@ -162,7 +165,7 @@ Window {
         topRightRadius: topLeftRadius
         bottomLeftRadius: drawer.bottom ? 0 : 6
         bottomRightRadius: bottomLeftRadius
-        color: drawer.shellColor
+        color: Qt.rgba(drawer.shellColor.r, drawer.shellColor.g, drawer.shellColor.b, drawer.tint)
         border.color: drawer.outlineColor
         border.width: 1
         clip: true
@@ -177,7 +180,12 @@ Window {
             focus: true
             opacity: Math.max(0, (drawer.progress - 0.25) / 0.75)
             sourceComponent: drawer.drawerContent
-            Keys.onEscapePressed: drawer.dismiss()
+            Keys.onEscapePressed: {
+                if (loader.item?.wallpaperMode === true)
+                    loader.item.cancelWallpaper()
+                else
+                    drawer.dismiss()
+            }
         }
     }
 }

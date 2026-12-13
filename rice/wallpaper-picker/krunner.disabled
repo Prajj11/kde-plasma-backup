@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Wallpaper Picker
+Comment=Browse desktop wallpapers with >wallpaper
+Type=Service
+Icon=preferences-desktop-wallpaper
+X-KDE-PluginInfo-Name=local.rice.WallpaperPicker
+X-KDE-PluginInfo-EnabledByDefault=true
+X-Plasma-API=DBus
+X-Plasma-DBusRunner-Service=local.rice.WallpaperPicker
+X-Plasma-DBusRunner-Path=/WallpaperPicker
+X-Plasma-Runner-Match-Regex=^>wallpaper$

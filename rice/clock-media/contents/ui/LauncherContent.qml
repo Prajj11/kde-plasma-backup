@@ -21,6 +21,10 @@ FocusScope {
 
     Sessions.SessionManagement { id: session }
 
+    function cancelWallpaper() {
+        wallpaperLoader.item?.cancel()
+    }
+
     function setPowerProfile(profile) {
         DBus.SessionBus.asyncCall({
             service: "org.kde.Solid.PowerManagement",
@@ -261,6 +265,11 @@ FocusScope {
                     verticalAlignment: TextInput.AlignVCenter
                     onTextChanged: matches.currentIndex = 0
                     onAccepted: content.wallpaperMode ? wallpaperLoader.item?.apply() : content.launch(matches.currentIndex)
+                    Keys.onEscapePressed: event => {
+                        event.accepted = content.wallpaperMode && !!wallpaperLoader.item
+                        if (event.accepted)
+                            wallpaperLoader.item.cancel()
+                    }
                     Keys.onDownPressed: content.wallpaperMode ? wallpaperLoader.item?.move(1) : matches.incrementCurrentIndex()
                     Keys.onUpPressed: content.wallpaperMode ? wallpaperLoader.item?.move(-1) : matches.decrementCurrentIndex()
                     Keys.onLeftPressed: event => {

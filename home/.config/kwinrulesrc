@@ -1,5 +1,5 @@
 [General]
-Order=miku-terminal
+Order=miku-terminal,rice-app-translucency
 
 [miku-terminal]
 Description=Miku Terminal startup placement
@@ -8,4 +8,14 @@ positionrule=3
 size=834,450
 sizerule=3
 wmclass=^(org[.]kde[.])?konsole$
+wmclassmatch=3
+
+[rice-app-translucency]
+Description=Subtle translucency for regular app windows
+opacityactive=96
+opacityactiverule=2
+opacityinactive=94
+opacityinactiverule=2
+types=1
+wmclass=(?i)^(?!.*(?:konsole|xwaylandvideobridge)).*$
 wmclassmatch=3

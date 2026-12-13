@@ -12,6 +12,7 @@ PlasmoidItem {
     id: root
     readonly property string caption: tasks.data(tasks.activeTask, Qt.DisplayRole) || i18n("Desktop")
     readonly property var decoration: tasks.data(tasks.activeTask, Qt.DecorationRole)
+    readonly property bool showWorkspaces: desktops.numberOfDesktops > 1
     readonly property int currentIndex: Math.max(0, desktops.desktopIds.indexOf(desktops.currentDesktop))
 
     SystemPalette { id: systemColors; colorGroup: SystemPalette.Active }
@@ -29,7 +30,7 @@ PlasmoidItem {
 
     preferredRepresentation: fullRepresentation
     Layout.fillHeight: true
-    Layout.minimumHeight: 30 * Math.max(1, desktops.numberOfDesktops) + 54
+    Layout.minimumHeight: 54 + (showWorkspaces ? 30 * desktops.numberOfDesktops : 0)
 
     TaskManager.TasksModel {
         id: tasks
@@ -40,14 +41,17 @@ PlasmoidItem {
 
     function switchDesktop(oneBased) {
         const clamped = Math.max(1, Math.min(desktops.numberOfDesktops, oneBased))
+        const desktopId = desktops.desktopIds[clamped - 1]
+        if (!desktopId || desktopId === desktops.currentDesktop)
+            return
         DBus.SessionBus.asyncCall({
             service: "org.kde.KWin",
-            path: "/KWin",
-            iface: "org.kde.KWin",
-            member: "setCurrentDesktop",
-            arguments: [DBus.INT32(clamped)],
-            signature: "(i)"
-        })
+            path: "/VirtualDesktopManager",
+            iface: "org.freedesktop.DBus.Properties",
+            member: "Set",
+            arguments: ["org.kde.KWin.VirtualDesktopManager", "current", desktopId],
+            signature: "(ssv)"
+        }, () => {}, error => console.warn("Could not switch virtual desktop", error.message))
     }
 
     fullRepresentation: Item {
@@ -92,7 +96,8 @@ PlasmoidItem {
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(parent.width, 32)
-            height: stack.implicitHeight + 8
+            visible: root.showWorkspaces
+            height: visible ? stack.implicitHeight + 8 : 0
             radius: width / 2
             color: root.tintSurface(systemColors.base, 0.18)
             border.color: root.surfaceOutline
@@ -182,7 +187,7 @@ PlasmoidItem {
         RowLayout {
             id: titleStrip
             x: (area.width - width) / 2
-            y: Math.max(workspaces.height + 10, (area.height + workspaces.height - height) / 2)
+            y: (area.height + workspaces.height - height) / 2
             width: Math.max(36, Math.min(240, area.height - workspaces.height - 18))
             height: 22
             spacing: 7
@@ -191,7 +196,7 @@ PlasmoidItem {
             HoverHandler {
                 onHoveredChanged: {
                     if (hovered)
-                        area.showPeek(titleStrip, root.caption, desktops.desktopNames[root.currentIndex] ?? "", root.decoration)
+                        area.showPeek(titleStrip, root.caption, root.showWorkspaces ? desktops.desktopNames[root.currentIndex] ?? "" : "", root.decoration)
                     else
                         area.hidePeek()
                 }

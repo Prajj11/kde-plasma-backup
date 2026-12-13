@@ -12,7 +12,7 @@ Item {
     property bool active: false
 
     implicitWidth: 660
-    implicitHeight: 248
+    implicitHeight: contentLayout.implicitHeight + 2 * contentLayout.anchors.margins
 
     Volume.VolumeMonitor {
         id: volMonitor
@@ -37,8 +37,9 @@ Item {
     onActiveChanged: if (active) visualizer.requestPaint()
 
     RowLayout {
+        id: contentLayout
         anchors.fill: parent
-        anchors.margins: 16
+        anchors.margins: 12
         spacing: 20
 
         // Left: Circular Album Art + Radial Audio Visualizer Ring
@@ -315,15 +316,13 @@ Item {
                     width: 82
                     height: 82
 
-                    Image {
+                    Kirigami.Icon {
                         id: mascot
                         anchors.centerIn: parent
                         width: 74
                         height: 74
-                        source: Qt.resolvedUrl("miku-rail.svg")
-                        sourceSize.width: width * 2
-                        sourceSize.height: height * 2
-                        fillMode: Image.PreserveAspectFit
+                        source: "miku-launcher"
+                        isMask: false
                         transformOrigin: Item.Center
 
                         SequentialAnimation on rotation {

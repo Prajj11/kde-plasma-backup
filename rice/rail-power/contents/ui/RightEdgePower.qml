@@ -1,18 +1,22 @@
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.private.sessions as Sessions
+import org.kde.plasma.workspace.dbus as DBus
 
-Window {
+PlasmaCore.Window {
     id: drawer
+    required property real tint
     SystemPalette { id: systemColors; colorGroup: SystemPalette.Active }
+
     property real progress: 0
     property bool opening: false
+    property bool focusGuard: false
     property int wingRadius: 20
-    readonly property int bodyWidth: 70
+    readonly property int bodyWidth: 154
     readonly property int bodyHeight: 332
     readonly property color shellColor: systemColors.window
 
@@ -31,11 +35,20 @@ Window {
 
     Sessions.SessionManagement { id: session }
 
+    Timer {
+        id: guardTimer
+        interval: 240
+        repeat: false
+        onTriggered: drawer.focusGuard = false
+    }
+
     function toggle() {
         if (opening) {
             dismiss()
             return
         }
+        focusGuard = true
+        guardTimer.restart()
         opening = true
         visible = true
         requestActivate()
@@ -55,7 +68,33 @@ Window {
         transition.restart()
     }
 
-    onActiveChanged: if (!active && opening) dismiss()
+    // Immediately unmap the LayerOverlay surface before invoking lock/logout/greeter
+    // so kscreenlocker_greet and ksmserver-logout-greeter acquire Wayland focus cleanly.
+    function triggerAction(fn) {
+        opening = false
+        focusGuard = false
+        guardTimer.stop()
+        transition.stop()
+        progress = 0
+        visible = false
+        Qt.callLater(fn)
+    }
+
+    function prompt(member) {
+        DBus.SessionBus.asyncCall({
+            service: "org.kde.LogoutPrompt",
+            path: "/LogoutPrompt",
+            iface: "org.kde.LogoutPrompt",
+            member: member,
+            arguments: [],
+            signature: "()"
+        }, () => {}, error => console.warn("Session prompt failed", member, error.message))
+    }
+
+    onActiveChanged: {
+        if (!active && opening && !focusGuard)
+            dismiss()
+    }
 
     NumberAnimation {
         id: transition
@@ -74,6 +113,7 @@ Window {
         opacity: Math.min(1, drawer.progress * 1.5)
         visible: width > 2
         onWidthChanged: requestPaint()
+        Connections { target: drawer; function onShellColorChanged() { topWing.requestPaint() } }
         onVisibleChanged: if (visible) requestPaint()
         onPaint: {
             const ctx = getContext("2d")
@@ -100,6 +140,7 @@ Window {
         opacity: Math.min(1, drawer.progress * 1.5)
         visible: width > 2
         onWidthChanged: requestPaint()
+        Connections { target: drawer; function onShellColorChanged() { bottomWing.requestPaint() } }
         onVisibleChanged: if (visible) requestPaint()
         onPaint: {
             const ctx = getContext("2d")
@@ -126,61 +167,86 @@ Window {
         bottomLeftRadius: 24
         topRightRadius: 0
         bottomRightRadius: 0
-        color: drawer.shellColor
+        color: Qt.rgba(drawer.shellColor.r, drawer.shellColor.g, drawer.shellColor.b, drawer.tint)
         clip: true
 
         FocusScope {
+            id: scope
             anchors.fill: parent
             focus: drawer.visible
             Keys.onEscapePressed: drawer.dismiss()
 
             ColumnLayout {
+                id: pillStack
                 anchors.centerIn: parent
                 opacity: Math.max(0, (drawer.progress - 0.3) / 0.7)
                 spacing: 10
 
-                component ActionPill: Controls.AbstractButton {
+                component ActionPill: Item {
                     id: btn
                     property string iconName
                     property string label
                     property color hoverBg: systemColors.midlight
                     property color iconColor: systemColors.windowText
                     property color hoverIconColor: systemColors.accent
+                    signal activated
 
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 44
+                    Layout.preferredWidth: 128
                     Layout.preferredHeight: 44
-                    Controls.ToolTip.text: label
-                    Controls.ToolTip.visible: hovered
 
-                    background: Rectangle {
-                        radius: 22
-                        color: btn.hovered ? btn.hoverBg : systemColors.base
+                    readonly property bool hovered: hitArea.containsMouse
+                    readonly property bool pressed: hitArea.pressed
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 12
+                        color: btn.pressed || btn.hovered ? btn.hoverBg : systemColors.base
                         border.color: btn.hovered ? btn.hoverIconColor : systemColors.mid
                         border.width: 1
                         Behavior on color { ColorAnimation { duration: 140 } }
                     }
 
-                    contentItem: Kirigami.Icon {
-                        anchors.centerIn: parent
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: btn.label
+                        color: systemColors.windowText
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                    }
+
+                    Kirigami.Icon {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
                         width: 20
                         height: 20
                         source: btn.iconName
                         color: btn.hovered ? btn.hoverIconColor : btn.iconColor
                         isMask: true
                     }
+
+                    MouseArea {
+                        id: hitArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: btn.activated()
+                    }
                 }
 
                 ActionPill {
                     iconName: "system-lock-screen-symbolic"
                     label: i18n("Lock")
-                    onClicked: { drawer.dismiss(); session.lock() }
+                    onActivated: drawer.triggerAction(() => session.lock())
                 }
 
                 ActionPill {
                     iconName: "system-log-out-symbolic"
                     label: i18n("Log Out")
-                    onClicked: { drawer.dismiss(); session.requestLogout() }
+                    onActivated: drawer.triggerAction(() => drawer.prompt("promptLogout"))
                 }
 
                 // Miku avatar emblem
@@ -193,25 +259,25 @@ Window {
                     border.color: systemColors.accent
                     border.width: 1.5
 
-                    Image {
+                    Kirigami.Icon {
                         anchors.centerIn: parent
                         width: 30
                         height: 30
-                        source: Qt.resolvedUrl("miku-headset.svg")
-                        fillMode: Image.PreserveAspectFit
+                        source: "miku-launcher"
+                        isMask: false
                     }
                 }
 
                 ActionPill {
                     iconName: "system-suspend-symbolic"
                     label: i18n("Sleep")
-                    onClicked: { drawer.dismiss(); session.suspend() }
+                    onActivated: drawer.triggerAction(() => session.suspend())
                 }
 
                 ActionPill {
                     iconName: "system-reboot-symbolic"
                     label: i18n("Restart")
-                    onClicked: { drawer.dismiss(); session.requestReboot() }
+                    onActivated: drawer.triggerAction(() => drawer.prompt("promptReboot"))
                 }
 
                 ActionPill {
@@ -219,7 +285,7 @@ Window {
                     label: i18n("Shut Down")
                     hoverBg: "#4a2234"
                     hoverIconColor: "#f389ad"
-                    onClicked: { drawer.dismiss(); session.requestShutdown() }
+                    onActivated: drawer.triggerAction(() => drawer.prompt("promptShutDown"))
                 }
             }
         }

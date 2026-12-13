@@ -1,3 +1,6 @@
+[Daemon]
+Timeout=10
+
 [Greeter]
 WallpaperPlugin=local.qylock.backdrops
 
