@@ -4,7 +4,6 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
-import org.kde.plasma.private.volume as Volume
 
 Item {
     id: tab
@@ -14,27 +13,11 @@ Item {
     implicitWidth: 660
     implicitHeight: contentLayout.implicitHeight + 2 * contentLayout.anchors.margins
 
-    Volume.VolumeMonitor {
-        id: volMonitor
-        target: tab.active && tab.app.playing ? Volume.PreferredDevice.sink : null
+    SpectrumCapture {
+        id: capture
+        active: tab.active
+        onSpectrumChanged: visualizer.requestPaint()
     }
-
-    property real phase: 0
-    property real smoothLevel: 0
-
-    Timer {
-        interval: 48
-        running: tab.active && tab.app.playing
-        repeat: true
-        onTriggered: {
-            tab.phase += 0.22
-            const raw = volMonitor.available ? Math.min(1, Number(volMonitor.volume || 0) * 1.6) : 0.45
-            tab.smoothLevel = tab.smoothLevel * 0.6 + Math.max(0.18, raw) * 0.4
-            visualizer.requestPaint()
-        }
-    }
-
-    onActiveChanged: if (active) visualizer.requestPaint()
 
     RowLayout {
         id: contentLayout
@@ -57,16 +40,12 @@ Item {
                     const cx = width / 2
                     const cy = height / 2
                     const innerR = 64
-                    const bars = 40
-                    const playing = tab.app.playing
-                    const level = playing ? tab.smoothLevel : 0.06
+                    const bars = capture.bandCount
 
                     for (let i = 0; i < bars; i++) {
                         const angle = (i / bars) * Math.PI * 2 - Math.PI / 2
-                        const wave = playing
-                            ? (0.45 + 0.55 * Math.abs(Math.sin(tab.phase + i * 0.45) * Math.cos(tab.phase * 0.65 - i * 0.22)))
-                            : 0.12
-                        const barLen = 4 + wave * level * 26
+                        const level = Math.sqrt(Math.min(1, Math.max(0, (capture.spectrum[i] ?? 0) / 100)))
+                        const barLen = 4 + level * 26
                         const x1 = cx + Math.cos(angle) * innerR
                         const y1 = cy + Math.sin(angle) * innerR
                         const x2 = cx + Math.cos(angle) * (innerR + barLen)
@@ -78,7 +57,7 @@ Item {
                         ctx.lineWidth = 3.2
                         ctx.lineCap = "round"
                         ctx.strokeStyle = (i % 5 === 0) ? "#f389ad" : tab.app.accentBright
-                        ctx.globalAlpha = playing ? (0.55 + 0.45 * wave) : 0.28
+                        ctx.globalAlpha = 0.28 + 0.72 * level
                         ctx.stroke()
                     }
                     ctx.globalAlpha = 1.0
@@ -130,7 +109,13 @@ Item {
                     maskEnabled: true
                     maskSource: coverMask
                     visible: bigCover.status === Image.Ready
-                    rotation: tab.app.playing ? (tab.phase * 8) % 360 : 0
+                    RotationAnimator on rotation {
+                        running: tab.active && tab.app.playing && bigCover.status === Image.Ready
+                        from: 0
+                        to: 360
+                        duration: 10000
+                        loops: Animation.Infinite
+                    }
                 }
 
                 Rectangle {

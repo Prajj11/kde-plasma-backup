@@ -63,8 +63,7 @@ ColumnLayout {
             Controls.Button {
                 required property var modelData
                 text: modelData.label
-                checkable: true
-                checked: glass.app.railMode === modelData.mode
+                highlighted: glass.app.railMode === modelData.mode
                 onClicked: glass.app.setRailMode(modelData.mode)
             }
         }
@@ -107,7 +106,8 @@ ColumnLayout {
         GlassSlider {
             id: blur
             Layout.fillWidth: true
-            from: 0
+            enabled: glass.app.blurEnabled && !glass.app.blurPending
+            from: 1
             to: 15
             stepSize: 1
             value: glass.app.blurStrength
@@ -116,17 +116,39 @@ ColumnLayout {
                 glass.app.blurStrength = value
                 blurCommit.restart()
             }
+            onPressedChanged: if (!pressed && blurCommit.running) {
+                blurCommit.stop()
+                glass.app.saveBlur()
+            }
             Timer {
                 id: blurCommit
                 interval: 300
                 onTriggered: glass.app.saveBlur()
             }
         }
-        PlasmaComponents.Label {
-            Layout.minimumWidth: 44
-            horizontalAlignment: Text.AlignRight
-            text: blur.value === 0 ? i18n("Off") : i18n("%1 / 15", Math.round(blur.value))
-            color: glass.app.text
+        Controls.Button {
+            Layout.minimumWidth: 75
+            text: glass.app.blurEnabled ? i18n("On · %1", Math.round(blur.value)) : i18n("Off")
+            enabled: !glass.app.blurPending
+            highlighted: glass.app.blurEnabled
+            Accessible.name: i18n("Toggle system blur")
+            onClicked: {
+                blurCommit.stop()
+                glass.app.toggleBlur()
+            }
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.leftMargin: 16
+        Layout.rightMargin: 16
+        SettingTitle { text: i18n("Performance overlay") }
+        Item { Layout.fillWidth: true }
+        Controls.Switch {
+            checked: glass.app.hudEnabled
+            Accessible.name: i18n("Show performance overlay")
+            onToggled: glass.app.setHud(checked)
         }
     }
 

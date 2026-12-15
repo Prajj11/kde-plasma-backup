@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Id": "local.rice.desktop-spectrum",
+        "Name": "Desktop Spectrum",
+        "Description": "CAVA audio spectrum bars that fade out when playback goes quiet",
+        "Icon": "view-media-visualization",
+        "Version": "1.0",
+        "License": "MIT",
+        "Category": "Multimedia"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

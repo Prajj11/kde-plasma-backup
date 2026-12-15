@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 import subprocess
 
 from gi.repository import Gio, GLib
@@ -11,10 +12,14 @@ SCHEMA = Gio.DBusNodeInfo.new_for_xml("""
 <node><interface name="local.rice.Frame">
   <method name="SetPopup"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
   <method name="SetDock"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
+  <method name="Temperatures"><arg type="s" direction="out"/></method>
   <method name="Appearance"><arg type="s" direction="out"/></method>
   <method name="SetTint"><arg type="s" direction="in"/></method>
   <method name="SetRailMode"><arg type="s" direction="in"/></method>
   <method name="SetBlur"><arg type="s" direction="in"/></method>
+  <method name="ToggleBlur"><arg type="s" direction="out"/></method>
+  <method name="SetBlurState"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="out"/></method>
+  <method name="SetHud"><arg type="s" direction="in"/></method>
   <signal name="TintChanged"><arg type="i"/></signal>
   <property name="Dock" type="s" access="read"/>
   <property name="Popup" type="s" access="read"/>
@@ -66,20 +71,95 @@ def effects(method, effect):
                    f"org.kde.kwin.Effects.{method}", effect)
 
 
+def effect_loaded(name):
+    return effects("isEffectLoaded", name) == "true"
+
+
+def set_effect(name, enabled):
+    if enabled == effect_loaded(name):
+        return
+    if enabled:
+        if effects("loadEffect", name) != "true":
+            raise ValueError(f"KWin could not enable the {name} effect.")
+    else:
+        effects("unloadEffect", name)
+
+
+def blur_strength():
+    saved = int(read_setting("kwinrc", "Effect-blur", "BlurStrength", 15))
+    return min(15, max(1, saved))
+
+
+def set_blur(strength):
+    if strength:
+        write_setting("kwinrc", "Effect-blur", "BlurStrength", strength)
+    set_effect("blur", bool(strength))
+    write_setting("kwinrc", "Plugins", "blurEnabled", "true" if strength else "false")
+    if strength:
+        effects("reconfigureEffect", "blur")
+    if effect_loaded("blur") != bool(strength):
+        raise ValueError("KWin did not apply the requested blur state.")
+
+
+def temperatures():
+    sensor_priorities = {"cpu": ("k10temp", ("Tdie", "Tctl")), "gpu": ("amdgpu", ("edge",))}
+    readings = {}
+    for device in Path("/sys/class/hwmon").glob("hwmon*"):
+        try:
+            chip = (device / "name").read_text().strip()
+            for component, (name, labels) in sensor_priorities.items():
+                if chip != name or component in readings:
+                    continue
+                channels = {label.read_text().strip(): label.with_name(label.name.replace("_label", "_input"))
+                            for label in device.glob("temp*_label")}
+                channel = next((channels[label] for label in labels if label in channels),
+                               device / "temp1_input")
+                reading = int(channel.read_text()) / 1000
+                if reading > 0:
+                    readings[component] = reading
+        except (OSError, ValueError):
+            # A GPU may be asleep or a sensor may have gone away.
+            continue
+    return readings
+
+
 def handle_method(connection, sender, path, interface, method, parameters, invocation):
     if method in ("SetDock", "SetPopup"):
         set_geometry(connection, method, parameters, invocation)
         return
 
     try:
+        if method == "Temperatures":
+            invocation.return_value(GLib.Variant("(s)", (json.dumps(temperatures()),)))
+            return
+
         if method == "Appearance":
             appearance = {
                 "tint": int(read_setting("rice-appearancerc", "Glass", "Tint", 24)),
                 "rail": panel_script("print(rail.opacity);"),
-                "blur": int(read_setting("kwinrc", "Effect-blur", "BlurStrength", 15))
-                if effects("isEffectLoaded", "blur") == "true" else 0,
+                "blur": blur_strength() if effect_loaded("blur") else 0,
+                "savedBlur": blur_strength(),
+                "hud": read_setting("rice-appearancerc", "Glass", "Hud", "false") == "true",
             }
             invocation.return_value(GLib.Variant("(s)", (json.dumps(appearance),)))
+            return
+
+        if method == "ToggleBlur":
+            strength = 0 if effect_loaded("blur") else blur_strength()
+            set_blur(strength)
+            invocation.return_value(GLib.Variant("(s)", (str(strength),)))
+            return
+
+        if method == "SetBlurState":
+            enabled, level = parameters.unpack()
+            strength = int(level)
+            if enabled not in ("true", "false") or not 1 <= strength <= 15:
+                raise ValueError("Invalid blur state.")
+            if enabled == "false":
+                write_setting("kwinrc", "Effect-blur", "BlurStrength", strength)
+            applied = strength if enabled == "true" else 0
+            set_blur(applied)
+            invocation.return_value(GLib.Variant("(s)", (str(applied),)))
             return
 
         value, = parameters.unpack()
@@ -91,17 +171,11 @@ def handle_method(connection, sender, path, interface, method, parameters, invoc
         elif method == "SetRailMode" and value in ("translucent", "adaptive", "opaque"):
             panel_script(f"rail.opacity = {json.dumps(value)};")
         elif method == "SetBlur" and 0 <= value <= 15:
-            if value:
-                write_setting("kwinrc", "Effect-blur", "BlurStrength", value)
-            write_setting("kwinrc", "Plugins", "blurEnabled", "true" if value else "false")
-            loaded = effects("isEffectLoaded", "blur") == "true"
-            if value and not loaded:
-                if effects("loadEffect", "blur") != "true":
-                    raise ValueError("KWin could not enable Blur.")
-            elif value:
-                effects("reconfigureEffect", "blur")
-            elif loaded:
-                effects("unloadEffect", "blur")
+            set_blur(value)
+        elif method == "SetHud" and value in ("true", "false"):
+            set_effect("rice-performance", value == "true")
+            write_setting("kwinrc", "Plugins", "rice-performanceEnabled", value)
+            write_setting("rice-appearancerc", "Glass", "Hud", value)
         else:
             raise ValueError("Invalid appearance setting.")
         invocation.return_value(None)

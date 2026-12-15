@@ -11,18 +11,18 @@ FocusScope {
     id: content
     required property var applet
     signal launchRequested
+    signal wallpaperRequested(string filter)
 
     readonly property string rawQuery: search.text.trim()
     readonly property bool commandMode: rawQuery.startsWith(">")
     readonly property string commandFilter: commandMode ? rawQuery.substring(1).trim().toLowerCase() : ""
 
-    readonly property bool wallpaperMode: /^>wallpaper(?:\s|$)/i.test(rawQuery)
-    readonly property string wallpaperFilter: wallpaperMode ? rawQuery.replace(/^>wallpaper\s*/i, "") : ""
-
     Sessions.SessionManagement { id: session }
 
-    function cancelWallpaper() {
-        wallpaperLoader.item?.cancel()
+    onRawQueryChanged: {
+        const match = rawQuery.match(/^>wallpaper(?:\s+(.*))?$/i)
+        if (match)
+            wallpaperRequested(match[1] || "")
     }
 
     function setPowerProfile(profile) {
@@ -76,8 +76,8 @@ FocusScope {
         ? commandModel.count
         : (matches.count || 0)
 
-    implicitWidth: wallpaperMode ? 1040 : 660
-    implicitHeight: wallpaperMode ? 354 : 84 + Math.max(1, Math.min(7, visibleCount)) * 54
+    implicitWidth: 660
+    implicitHeight: 84 + Math.max(1, Math.min(7, visibleCount)) * 54
 
     function launch(index) {
         if (commandMode) {
@@ -85,11 +85,9 @@ FocusScope {
                 const cmdId = commandModel.get(index).cmdId
                 const cmd = allCommands.find(c => c.id === cmdId)
                 if (cmd) {
-                    if (cmdId === "wallpaper") {
-                        search.text = ">wallpaper "
-                        search.cursorPosition = search.text.length
-                        search.forceActiveFocus()
-                    } else {
+                    if (cmdId === "wallpaper")
+                        wallpaperRequested("")
+                    else {
                         launchRequested()
                         cmd.run()
                     }
@@ -126,23 +124,9 @@ FocusScope {
         anchors.bottomMargin: 16
         spacing: 10
 
-        Loader {
-            id: wallpaperLoader
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            active: content.wallpaperMode
-            visible: active
-            sourceComponent: WallpaperCarousel {
-                applet: content.applet
-                filterText: content.wallpaperFilter
-                onApplied: content.launchRequested()
-            }
-        }
-
         // Search results above the search field
         ListView {
             id: matches
-            visible: !content.wallpaperMode
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
@@ -264,26 +248,9 @@ FocusScope {
                     font.pixelSize: 13
                     verticalAlignment: TextInput.AlignVCenter
                     onTextChanged: matches.currentIndex = 0
-                    onAccepted: content.wallpaperMode ? wallpaperLoader.item?.apply() : content.launch(matches.currentIndex)
-                    Keys.onEscapePressed: event => {
-                        event.accepted = content.wallpaperMode && !!wallpaperLoader.item
-                        if (event.accepted)
-                            wallpaperLoader.item.cancel()
-                    }
-                    Keys.onDownPressed: content.wallpaperMode ? wallpaperLoader.item?.move(1) : matches.incrementCurrentIndex()
-                    Keys.onUpPressed: content.wallpaperMode ? wallpaperLoader.item?.move(-1) : matches.decrementCurrentIndex()
-                    Keys.onLeftPressed: event => {
-                        if (content.wallpaperMode && !content.wallpaperFilter) {
-                            wallpaperLoader.item?.move(-1)
-                            event.accepted = true
-                        }
-                    }
-                    Keys.onRightPressed: event => {
-                        if (content.wallpaperMode && !content.wallpaperFilter) {
-                            wallpaperLoader.item?.move(1)
-                            event.accepted = true
-                        }
-                    }
+                    onAccepted: content.launch(matches.currentIndex)
+                    Keys.onDownPressed: matches.incrementCurrentIndex()
+                    Keys.onUpPressed: matches.decrementCurrentIndex()
                     Component.onCompleted: forceActiveFocus()
 
                     PlasmaComponents.Label {

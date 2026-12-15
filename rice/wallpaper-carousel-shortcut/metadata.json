@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "rice-wallpaper-carousel",
+        "Name": "Wallpaper Carousel Shortcut",
+        "Description": "Open or close the desktop wallpaper carousel",
+        "Version": "1.0",
+        "License": "MIT"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

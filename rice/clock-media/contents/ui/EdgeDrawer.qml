@@ -11,11 +11,13 @@ PlasmaCore.Window {
     required property Component drawerContent
     property real progress: 0
     property bool opening: false
+    property bool launcherVisible: false
+    property bool hadFocus: false
     property int wingRadius: 22
     readonly property int topGap: 14
     signal opened
 
-    visible: false
+    visible: bottom ? launcherVisible : opening
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.Tool
 
@@ -23,7 +25,7 @@ PlasmaCore.Window {
     property real contentHeight: loader.item?.implicitHeight || (bottom ? 340 : 380)
 
     Behavior on targetBodyWidth {
-        enabled: drawer.visible && drawer.progress > 0.95
+        enabled: drawer.bottom && drawer.visible && drawer.progress > 0.95
         NumberAnimation {
             duration: Kirigami.Units.shortDuration
             easing.type: Easing.OutCubic
@@ -31,7 +33,7 @@ PlasmaCore.Window {
     }
 
     Behavior on contentHeight {
-        enabled: drawer.visible && drawer.progress > 0.95
+        enabled: drawer.bottom && drawer.visible && drawer.progress > 0.95
         NumberAnimation {
             duration: Kirigami.Units.shortDuration
             easing.type: Easing.OutCubic
@@ -45,8 +47,7 @@ PlasmaCore.Window {
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
     LayerShell.Window.exclusionZone: -1
     LayerShell.Window.scope: bottom ? "rice-launcher" : "rice-dashboard"
-    LayerShell.Window.keyboardInteractivity: opening && loader.item?.wallpaperMode === true
-        ? LayerShell.Window.KeyboardInteractivityExclusive : LayerShell.Window.KeyboardInteractivityOnDemand
+    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
     LayerShell.Window.activateOnShow: true
 
     function toggle() {
@@ -54,8 +55,10 @@ PlasmaCore.Window {
             dismiss()
             return
         }
+        hadFocus = active
         opening = true
-        visible = true
+        if (bottom)
+            launcherVisible = true
         requestActivate()
         transition.to = 1
         transition.duration = Kirigami.Units.longDuration
@@ -68,6 +71,12 @@ PlasmaCore.Window {
         if (!opening)
             return
         opening = false
+        focusLoss.stop()
+        if (!bottom) {
+            transition.stop()
+            progress = 0
+            return
+        }
         transition.to = 0
         transition.duration = Kirigami.Units.longDuration
         transition.easing.type = Easing.InCubic
@@ -75,15 +84,25 @@ PlasmaCore.Window {
     }
 
     onActiveChanged: {
-        if (!active && opening)
-            dismiss()
+        if (active) {
+            hadFocus = true
+            focusLoss.stop()
+        } else if (opening && hadFocus) {
+            focusLoss.restart()
+        }
+    }
+
+    Timer {
+        id: focusLoss
+        interval: drawer.bottom ? 1 : 240
+        onTriggered: if (drawer.opening && !drawer.active) drawer.dismiss()
     }
 
     NumberAnimation {
         id: transition
         target: drawer
         property: "progress"
-        onFinished: if (!drawer.opening) drawer.visible = false
+        onFinished: if (drawer.bottom && !drawer.opening) drawer.launcherVisible = false
     }
 
     required property color shellColor
@@ -176,16 +195,11 @@ PlasmaCore.Window {
             y: drawer.bottom ? parent.height - height : 0
             width: drawer.targetBodyWidth
             height: drawer.contentHeight
-            active: drawer.visible
+            active: !drawer.bottom || drawer.visible
             focus: true
             opacity: Math.max(0, (drawer.progress - 0.25) / 0.75)
             sourceComponent: drawer.drawerContent
-            Keys.onEscapePressed: {
-                if (loader.item?.wallpaperMode === true)
-                    loader.item.cancelWallpaper()
-                else
-                    drawer.dismiss()
-            }
+            Keys.onEscapePressed: drawer.dismiss()
         }
     }
 }

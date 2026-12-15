@@ -1,4 +1,6 @@
 import QtQuick
+import QtQuick.Window
+import org.kde.layershell as LayerShell
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
@@ -24,10 +26,13 @@ PlasmoidItem {
 
     property int popupTint: 24
     property int blurStrength: 15
+    property bool blurEnabled: false
+    property bool blurPending: false
     property string railMode: "translucent"
     property string glassError: ""
+    property bool hudEnabled: false
 
-    function glassCall(method, args, signature, onSuccess) {
+    function glassCall(method, args, signature, onSuccess, onFailure) {
         DBus.SessionBus.asyncCall({
             service: "local.rice.Frame", path: "/Frame", iface: "local.rice.Frame",
             member: method, arguments: args, signature: signature
@@ -37,6 +42,8 @@ PlasmoidItem {
                 onSuccess(reply.value)
         }, error => {
             root.glassError = i18n("Could not update glass settings: %1", error.message)
+            if (onFailure)
+                onFailure()
         })
     }
 
@@ -44,8 +51,10 @@ PlasmoidItem {
         glassCall("Appearance", [], "()", value => {
             const state = JSON.parse(String(value))
             root.popupTint = state.tint
-            root.blurStrength = state.blur
+            root.blurEnabled = state.blur > 0
+            root.blurStrength = state.savedBlur ?? Math.max(1, state.blur)
             root.railMode = state.rail
+            root.hudEnabled = state.hud
         })
     }
 
@@ -54,7 +63,30 @@ PlasmoidItem {
     }
 
     function saveBlur() {
-        glassCall("SetBlur", [String(blurStrength)], "(s)")
+        if (blurEnabled)
+            glassCall("SetBlur", [String(blurStrength)], "(s)")
+    }
+
+    function toggleBlur() {
+        if (blurPending)
+            return
+        blurPending = true
+        glassCall("SetBlurState", [String(!blurEnabled), String(blurStrength)], "(ss)", value => {
+            const strength = Number(value)
+            root.blurEnabled = strength > 0
+            if (strength > 0)
+                root.blurStrength = strength
+            root.blurPending = false
+        }, () => { root.blurPending = false })
+    }
+
+    function setHud(enabled) {
+        glassCall("SetHud", [String(enabled)], "(s)", () => { root.hudEnabled = enabled })
+    }
+
+    Loader {
+        active: root.hudEnabled && root.vertical
+        sourceComponent: PerformanceHud {}
     }
 
     function setRailMode(mode) {
@@ -86,38 +118,30 @@ PlasmoidItem {
                                           ? batterySource.item.percent : null
     readonly property bool batteryPluggedIn: batterySource.item?.pluggedIn ?? false
 
-    property var strawberryPlayer: null
-    readonly property var player: strawberryPlayer ?? media.currentPlayer
-    readonly property bool playing: player?.playbackStatus === Mpris.PlaybackStatus.Playing
-    readonly property string track: player?.track ?? ""
-    readonly property string artist: player?.artist ?? ""
-    readonly property string rawArt: String(player?.artUrl ?? "")
-    property string strawberryCover: ""
-    readonly property string albumArt: strawberryPlayer && rawArt.startsWith("file:///tmp/strawberry-cover-")
-                                       ? strawberryCover : rawArt
-
-    onRawArtChanged: {
-        strawberryCover = ""
-        if (!strawberryPlayer || !rawArt.startsWith("file:///tmp/strawberry-cover-"))
-            return
-        const requested = rawArt
-        const reply = DBus.SessionBus.asyncCall({
-            service: "local.rice.StrawberryCover",
-            path: "/Cover",
-            iface: "local.rice.StrawberryCover",
-            member: "GetCover",
-            arguments: [requested],
-            signature: "(s)"
-        })
-        function finish() {
-            if (rawArt === requested && !reply.isError)
-                strawberryCover = String(reply.value ?? "")
+    AlbumSignal { id: signalSource; launcherMode: root.launcherMode }
+    readonly property var strawberryPlayer: signalSource.strawberryPlayer
+    readonly property var player: signalSource.player
+    readonly property bool playing: signalSource.playing
+    readonly property string track: signalSource.track
+    readonly property string artist: signalSource.artist
+    readonly property string albumArt: signalSource.albumArt
+    function showPlayingPeek() {
+        if (root.vertical && root.playing && root.track && !root.dashboardOpen) {
+            root.player?.updatePosition()
+            playingPeek.restart()
         }
-        if (reply.isFinished)
-            finish()
-        else
-            reply.finished.connect(finish)
     }
+
+    onTrackChanged: showPlayingPeek()
+    onPlayingChanged: {
+        if (playing)
+            showPlayingPeek()
+        else
+            playingPeek.stop()
+    }
+    onDashboardOpenChanged: if (dashboardOpen) playingPeek.stop()
+
+    Timer { id: playingPeek; interval: 5000 }
 
     SystemPalette { id: systemColors; colorGroup: SystemPalette.Active }
 
@@ -152,7 +176,9 @@ PlasmoidItem {
     Connections {
         target: Plasmoid
         function onActivated() {
-            if (root.edgeMode)
+            if (wallpaperOverlay.item?.visible)
+                wallpaperOverlay.item.cancel()
+            else if (root.edgeMode)
                 drawer.toggle()
         }
     }
@@ -168,12 +194,36 @@ PlasmoidItem {
         onOpened: if (!root.launcherMode) root.resetDashboard()
     }
 
+    Loader {
+        id: wallpaperOverlay
+        active: root.launcherMode
+        sourceComponent: WallpaperOverlay { screen: root.Window.window?.screen ?? null }
+    }
+
+    function toggleWallpaper(filter) {
+        if (root.launcherMode) {
+            drawer.dismiss()
+            wallpaperOverlay.item?.showPicker(filter)
+        }
+    }
+
+    DBus.SignalWatcher {
+        enabled: root.launcherMode
+        service: "local.rice.WallpaperPicker"
+        path: "/WallpaperPicker"
+        iface: "local.rice.WallpaperPicker"
+        function dbusToggleRequested() {
+            root.toggleWallpaper("")
+        }
+    }
+
     Component {
         id: launcherContent
 
         LauncherContent {
             applet: root
             onLaunchRequested: drawer.dismiss()
+            onWallpaperRequested: filter => root.toggleWallpaper(filter)
         }
     }
 
@@ -186,29 +236,6 @@ PlasmoidItem {
         now = new Date()
         displayedMonth = new Date(now.getFullYear(), now.getMonth(), 1)
         player?.updatePosition()
-    }
-
-    Mpris.Mpris2Model { id: media }
-
-    Instantiator {
-        model: root.launcherMode ? null : media
-        delegate: QtObject {
-            required property var container
-            readonly property bool isStrawberry:
-                container?.identity?.toLowerCase() === "strawberry"
-            onIsStrawberryChanged: {
-                if (isStrawberry)
-                    root.strawberryPlayer = container
-            }
-        }
-        onObjectAdded: (_, object) => {
-            if (object.isStrawberry)
-                root.strawberryPlayer = object.container
-        }
-        onObjectRemoved: (_, object) => {
-            if (root.strawberryPlayer === object.container)
-                root.strawberryPlayer = null
-        }
     }
 
     function openStrawberry() {
@@ -239,7 +266,7 @@ PlasmoidItem {
 
     Timer {
         interval: 1000
-        running: root.dashboardOpen && root.playing
+        running: root.playing && (root.dashboardOpen || playingPeek.running)
         repeat: true
         onTriggered: root.player?.updatePosition()
     }
@@ -253,6 +280,127 @@ PlasmoidItem {
         return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")
     }
 
+    Window {
+        id: nowPlayingCapsule
+        readonly property bool shown: root.vertical && playingPeek.running && root.playing && !root.dashboardOpen
+        readonly property bool rightEdge: Plasmoid.location === PlasmaCore.Types.RightEdge
+        property real reveal: shown ? 1 : 0
+        property int anchorY: 0
+        property int railWidth: 60
+
+        width: railWidth + 368
+        height: screen ? screen.height : 1200
+        color: "transparent"
+        visible: shown || reveal > 0
+        flags: Qt.FramelessWindowHint | Qt.Tool | Qt.WindowTransparentForInput
+        LayerShell.Window.anchors: LayerShell.Window.AnchorTop
+            | (rightEdge ? LayerShell.Window.AnchorRight : LayerShell.Window.AnchorLeft)
+        LayerShell.Window.layer: LayerShell.Window.LayerOverlay
+        LayerShell.Window.exclusionZone: -1
+        LayerShell.Window.scope: "rice-now-playing"
+        LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+
+        onShownChanged: {
+            if (shown) {
+                const center = root.mapToGlobal(root.width/2,root.height/2)
+                const y = center.y - (screen?.virtualY ?? 0)
+                anchorY = root.visible && y > 40 ? Math.round(y) : height - 160
+                railWidth = Math.max(60, Math.round(root.Window.window?.width ?? 60))
+                if (railWidth > 140) railWidth = 60
+            }
+        }
+
+        Behavior on reveal {
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        }
+
+        Rectangle {
+            id: capsuleBody
+            x: nowPlayingCapsule.rightEdge ? nowPlayingCapsule.width - nowPlayingCapsule.railWidth - width : nowPlayingCapsule.railWidth
+            y: Math.max(8, Math.min(nowPlayingCapsule.height - height - 8, nowPlayingCapsule.anchorY - height / 2))
+            width: Math.round(360 * nowPlayingCapsule.reveal)
+            height: 72
+            radius: 14
+            color: "#f4102028"
+            border.color: Qt.alpha(signalSource.accent,0.48)
+            clip: true
+
+            RowLayout {
+                width: 338
+                height: parent.height
+                x: 11
+                spacing: 12
+                opacity: Math.max(0, (nowPlayingCapsule.reveal - 0.35) / 0.65)
+
+                Rectangle {
+                    Layout.preferredWidth: 52
+                    Layout.preferredHeight: 52
+                    radius: 10
+                    clip: true
+                    color: root.accentOn(root.cardBg, 0.18)
+
+                    Kirigami.Icon {
+                        anchors.centerIn: parent
+                        width: 23
+                        height: 23
+                        source: "audio-x-generic-symbolic"
+                        color: signalSource.accent
+                        visible: artwork.status !== Image.Ready
+                    }
+                    Image {
+                        id: artwork
+                        anchors.fill: parent
+                        source: nowPlayingCapsule.shown ? root.albumArt : ""
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        visible: status === Image.Ready
+                    }
+                }
+                SegmentClock {
+                    Layout.minimumWidth: implicitWidth
+                    ink: signalSource.accent
+                    value: root.timecode(root.player?.position ?? 0).padStart(5,"0")
+                }
+                ColumnLayout {
+                    Layout.minimumWidth: 0
+                    Layout.fillWidth: true
+                    spacing: 4
+                    PlasmaComponents.Label {
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        text: root.track
+                        color: "#f3fbff"
+                        font.bold: true
+                        elide: Text.ElideRight
+                    }
+                    PlasmaComponents.Label {
+                        Layout.fillWidth: true
+                        textFormat: Text.PlainText
+                        text: root.artist
+                        visible: text.length > 0
+                        color: "#b7cbd3"
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 3
+                        visible: (root.player?.length ?? 0) > 0
+                        color: root.borderSubtle
+                        radius: 2
+                        Rectangle {
+                            height: parent.height
+                            width: parent.width * Math.min(1, Math.max(0, root.player?.position ?? 0)
+                                                          / Math.max(1, root.player?.length ?? 0))
+                            color: signalSource.accent
+                            radius: 2
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     compactRepresentation: Controls.AbstractButton {
         id: chip
         implicitWidth: root.launcherMode ? 0 : (root.vertical ? 32 : compactRow.implicitWidth + 20)
@@ -263,10 +411,11 @@ PlasmoidItem {
         Layout.minimumHeight: root.vertical ? 62 : 0
         Layout.preferredHeight: root.vertical ? 62 : 30
         Accessible.name: root.toolTipMainText
+        activeFocusOnTab: root.launcherMode || !root.edgeMode
         onClicked: {
-            if (root.edgeMode)
+            if (root.launcherMode)
                 drawer.toggle()
-            else
+            else if (!root.edgeMode)
                 root.expanded = !root.expanded
         }
 

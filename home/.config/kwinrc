@@ -5,21 +5,38 @@ Number=1
 Rows=1
 
 [Effect-blur]
-BlurStrength=8
-NoiseStrength=13
-Saturation=373
+BlurStrength=15
+NoiseStrength=14
+Saturation=500
+
+[Effect-mousemark]
+Color=128,255,128
+Freedrawcontrol=true
+Freedrawmeta=false
+LineWidth=2
 
 [Plugins]
-blurEnabled=false
+blurEnabled=true
+diminactiveEnabled=true
 dynamic_workspacesEnabled=false
+fallapartEnabled=true
+mousemarkEnabled=true
 poloniumEnabled=false
 rice-frame-syncEnabled=true
+rice-performanceEnabled=false
 rice-rail-popupEnabled=true
+rice-wallpaper-carouselEnabled=true
 rice-wallpaper-libraryEnabled=true
 rice-wallpaper-pickerEnabled=false
+slidebackEnabled=true
+touchpointsEnabled=true
+wobblywindowsEnabled=true
 
 [Script-polonium]
 UntileWindowClasses=(org[.]kde[.])?konsole
+
+[TabBox]
+LayoutName=miku-switcher
 
 [Tiling][17fdc2d1-a765-45ed-a4c9-c189fceb06de][f3567269-c2bf-4075-9507-dbbd1c0b938f]
 padding=4
@@ -37,6 +54,10 @@ tiles={"layoutDirection":"horizontal","tiles":[]}
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[]}
 
+[Tiling][5754fb59-2fee-4fc7-9810-acdd1ca364dc][f3567269-c2bf-4075-9507-dbbd1c0b938f]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
 [Tiling][588054b2-fc43-49f9-b246-40f269e3a775][f3567269-c2bf-4075-9507-dbbd1c0b938f]
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[]}
@@ -44,6 +65,10 @@ tiles={"layoutDirection":"horizontal","tiles":[]}
 [Tiling][5afde3ca-ad30-4b28-bbcd-cdafb9df6b23][f3567269-c2bf-4075-9507-dbbd1c0b938f]
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[]}
+
+[Tiling][61b48d63-490b-4cad-bd92-eb01ce068820][f3567269-c2bf-4075-9507-dbbd1c0b938f]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
 
 [Tiling][64700589-bf5c-4e10-8bf0-b8a2a9c29e02][]
 padding=4
@@ -89,7 +114,19 @@ tiles={"layoutDirection":"horizontal","tiles":[]}
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[]}
 
+[Tiling][a7a679cf-f42e-47f0-855d-f6a10c5ac3e2][]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
+[Tiling][a7a679cf-f42e-47f0-855d-f6a10c5ac3e2][f3567269-c2bf-4075-9507-dbbd1c0b938f]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
 [Tiling][b7b2523c-8d47-4bb2-9cd9-ec6c47b532d4][f3567269-c2bf-4075-9507-dbbd1c0b938f]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
+[Tiling][bc243c11-cd9d-49cb-aa64-d4466222048b][f3567269-c2bf-4075-9507-dbbd1c0b938f]
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
 
@@ -123,3 +160,4 @@ Scale=1
 [org.kde.kdecoration2]
 BorderSize=Tiny
 BorderSizeAuto=false
+library=org.kde.klassy

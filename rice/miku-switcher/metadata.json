@@ -1,0 +1,11 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Id": "miku-switcher",
+        "Name": "Miku · Teal Grid",
+        "Description": "Live previews with teal selection and compact captions",
+        "Icon": "preferences-system-windows-switcher-thumbnail-grid",
+        "License": "GPL-2.0-or-later"
+    },
+    "X-Plasma-API": "declarativeappletscript"
+}

@@ -19,16 +19,6 @@ shell=org.kde.plasma.desktop
 offset=0
 thickness=48
 
-[PlasmaViews][Panel 120]
-floating=1
-panelLengthMode=1
-panelOpacity=2
-panelVisibility=1
-shell=org.kde.plasma.desktop
-
-[PlasmaViews][Panel 120][Defaults]
-thickness=38
-
 [PlasmaViews][Panel 86]
 alignment=132
 floating=0

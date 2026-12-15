@@ -1,0 +1,7 @@
+{
+    "KPlugin": {
+        "Name": "Rice compositor frame counter",
+        "Description": "Reports KWin's composited frame rate to the desktop performance display",
+        "EnabledByDefault": false
+    }
+}

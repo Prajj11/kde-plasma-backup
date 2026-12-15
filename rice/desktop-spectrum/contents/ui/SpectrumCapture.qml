@@ -1,0 +1,1 @@
+../../../clock-media/contents/ui/SpectrumCapture.qml
