@@ -1,0 +1,23 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "Hatsune Miku - Pixel Pig Edit Looped Wallpaper\n\nEnjoy!!",
+	"file" : "Di-Young-Pixel-Pig-1-Hour-Drop-Only.mp4",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0.20000 0.46667 0.74902"
+			}
+		}
+	},
+	"preview" : "preview.gif",
+	"tags" : [ "Anime" ],
+	"title" : "Hatsune Miku - Pixel Pig Wallpaper",
+	"type" : "video",
+	"version" : 0
+}

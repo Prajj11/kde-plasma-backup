@@ -1,0 +1,24 @@
+{
+	"contentrating" : "Everyone",
+	"file" : "output.mp4",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0.10588 0.16078 0.25882"
+			}
+		}
+	},
+	"preview" : "preview.gif",
+	"ratingsex" : "none",
+	"ratingviolence" : "none",
+	"tags" : [ "Cartoon" ],
+	"title" : "Batman - Caped Crusader",
+	"type" : "Video",
+	"version" : 0
+}

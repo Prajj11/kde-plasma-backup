@@ -1,0 +1,42 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "Cashing in on the Elden ring hype.\r\n\r\nOriginal art by: https://mobile.twitter.com/itinogi\r\nhttps://mobile.twitter.com/itinogi/status/1503666743348461573\r\n\r\nWill be making more photobashes and wallpaper at\r\nhttps://www.twitch.tv/bobwasntavailable",
+	"file" : "scene.json",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"clock" : 
+			{
+				"index" : 1,
+				"order" : 101,
+				"text" : "Clock",
+				"type" : "bool",
+				"value" : true
+			},
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0.87451 0.86275 0.82353"
+			},
+			"sentinelsanimation" : 
+			{
+				"index" : 0,
+				"order" : 100,
+				"text" : "Sentinel's Animation",
+				"type" : "bool",
+				"value" : true
+			}
+		}
+	},
+	"preview" : "preview.jpg",
+	"tags" : [ "Game" ],
+	"title" : "Elden Ring Minimal Tree Sentinel [4K]",
+	"type" : "Scene",
+	"version" : 2,
+	"visibility" : "public",
+	"workshopid" : "2794136274",
+	"workshopurl" : "steam://url/CommunityFilePage/2794136274"
+}

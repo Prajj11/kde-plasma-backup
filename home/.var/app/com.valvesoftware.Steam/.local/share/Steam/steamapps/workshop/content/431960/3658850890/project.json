@@ -1,0 +1,28 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "Here's my old Last Knight image, but now in 4k with more color. I hope you like it.\n\nSupport me on my TikTok to keep uploading wallpapers:\n\nhttps://www.tiktok.com/@ma.xi3432",
+	"file" : "scene.json",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0.00000 0.00000 0.00000"
+			}
+		}
+	},
+	"preview" : "preview.jpg",
+	"ratingsex" : "none",
+	"ratingviolence" : "none",
+	"tags" : [ "Anime" ],
+	"title" : "Last Knight 2.0 4K - By: CroSsHaiR->",
+	"type" : "Scene",
+	"version" : 3,
+	"visibility" : "public",
+	"workshopid" : "3658850890",
+	"workshopurl" : "steam://url/CommunityFilePage/3658850890"
+}

@@ -1,0 +1,26 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "Fondo Pixel Art \nCreditos a : YaleiSyu\nhttps://www.deviantart.com/yaleisyu/art/Pixelart-work-gif-998290782",
+	"file" : "scene.json",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0.01176 0.01176 0.18039"
+			}
+		}
+	},
+	"preview" : "preview.gif",
+	"ratingsex" : "none",
+	"ratingviolence" : "none",
+	"tags" : [ "Anime" ],
+	"title" : "Frieren and Fern",
+	"type" : "scene",
+	"version" : 0,
+	"visibility" : "friends"
+}

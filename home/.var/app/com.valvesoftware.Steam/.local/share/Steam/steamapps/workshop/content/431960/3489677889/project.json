@@ -1,0 +1,29 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "Music - [ Øneheart, reidenshi - distorted memories ]",
+	"file" : "scene.json",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0.05882 0.08235 0.08235"
+			}
+		},
+		"supportsaudioprocessing" : true
+	},
+	"preview" : "preview.gif",
+	"ratingsex" : "none",
+	"ratingviolence" : "none",
+	"tags" : [ "Pixel art" ],
+	"title" : "[ Pixel city ] [ :3 ]",
+	"type" : "scene",
+	"version" : 3,
+	"visibility" : "public",
+	"workshopid" : "3489677889",
+	"workshopurl" : "steam://url/CommunityFilePage/3489677889"
+}

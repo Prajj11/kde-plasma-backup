@@ -1,0 +1,25 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "Author link: www.youtube.com/@reyforn\n\n\nAnimation was not made by me, all credits to the author mentioned in the link.",
+	"file" : "Neuro and Evil Lonely Dance [Animation].mp4",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0.44706 0.23922 0.33333"
+			}
+		}
+	},
+	"preview" : "preview.jpg",
+	"ratingsex" : "none",
+	"ratingviolence" : "none",
+	"tags" : [ "Anime" ],
+	"title" : "Neuro and Evil Lonely Dance [Animation]",
+	"type" : "video",
+	"version" : 0
+}

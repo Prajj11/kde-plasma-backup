@@ -1,0 +1,25 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "May & Hoenn initials :D",
+	"file" : "MyLiveWallpapers-com-May-Pokemon.mp4",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0.03137 0.11373 0.11765"
+			}
+		}
+	},
+	"preview" : "preview.gif",
+	"ratingsex" : "none",
+	"ratingviolence" : "none",
+	"tags" : [ "Anime" ],
+	"title" : "May Pokemon Hoenn",
+	"type" : "video",
+	"version" : 0
+}

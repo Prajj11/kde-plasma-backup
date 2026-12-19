@@ -1,0 +1,25 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "Cartoon x Anime",
+	"file" : "eb113c1d-cf50-4795-b703-acd1f9720e4b.mp4",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0.9176470588235294 0.7529411764705882 0.058823529411764705"
+			}
+		}
+	},
+	"preview" : "preview.jpg",
+	"ratingsex" : "none",
+	"ratingviolence" : "included",
+	"tags" : [ "Anime" ],
+	"title" : "Tom & Jerry x Demon Slayer",
+	"type" : "video",
+	"version" : 0
+}

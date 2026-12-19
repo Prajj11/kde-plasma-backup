@@ -1,0 +1,28 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "",
+	"file" : "scene.json",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0.16863 0.17255 0.19608"
+			}
+		}
+	},
+	"preview" : "preview.gif",
+	"ratingsex" : "none",
+	"ratingviolence" : "none",
+	"tags" : [ "Retro" ],
+	"title" : "Comic Batman | 4K",
+	"type" : "Scene",
+	"version" : 2,
+	"visibility" : "public",
+	"workshopid" : "3446185101",
+	"workshopurl" : "steam://url/CommunityFilePage/3446185101"
+}

@@ -1,0 +1,24 @@
+{
+	"contentrating" : "Everyone",
+	"description" : "Pixel Art City with mouse parallax\n- You can turn off mouse parallax in the wallpaper settings",
+	"file" : "scene.json",
+	"general" : 
+	{
+		"properties" : 
+		{
+			"schemecolor" : 
+			{
+				"order" : 0,
+				"text" : "ui_browse_properties_scheme_color",
+				"type" : "color",
+				"value" : "0.016 0.078 0.102"
+			}
+		}
+	},
+	"preview" : "preview.gif",
+	"tags" : [ "Pixel art" ],
+	"title" : "Pixel Art City w/ mouse parallax",
+	"type" : "scene",
+	"visibility" : "public",
+	"workshopid" : "2062768351"
+}
