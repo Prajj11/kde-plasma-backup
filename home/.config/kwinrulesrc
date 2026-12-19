@@ -12,9 +12,9 @@ wmclassmatch=3
 
 [rice-app-translucency]
 Description=Subtle translucency for regular app windows
-opacityactive=96
+opacityactive=100
 opacityactiverule=2
-opacityinactive=94
+opacityinactive=100
 opacityinactiverule=2
 types=1
 wmclass=(?i)^(?!.*(?:konsole|xwaylandvideobridge)).*$

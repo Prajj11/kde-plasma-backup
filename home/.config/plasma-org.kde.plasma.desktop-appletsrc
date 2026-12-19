@@ -13,15 +13,15 @@ immutability=1
 lastScreen=0
 location=0
 plugin=org.kde.plasma.folder
-wallpaperplugin=com.github.captsilver.wallpaperEngineKde
+wallpaperplugin=org.kde.image
 
 [Containments][1][Applets][127]
 immutability=1
 plugin=local.rice.desktop-spectrum
 
 [Containments][1][ConfigDialog]
-DialogHeight=543
-DialogWidth=912
+DialogHeight=1172
+DialogWidth=1860
 
 [Containments][1][General]
 changedPositions={"desktop:/Fortnite.desktop":["1920x1200","0","0"],"desktop:/Pro Evolution Soccer 2017.desktop":["1920x1200","2","0"]}
@@ -34,7 +34,7 @@ ActivePlaylistId=rice-lightweight-videos
 MpvPowerSaving=true
 PerOptChanged=2
 PlaylistsReloadSeq=53
-RiceWallpaperSelection={"id": "1570617239", "playlist": "rice-lightweight-videos", "index": 25, "count": 71, "nonce": "254166a6311345f6af627d6c952f13a6"}
+RiceWallpaperSelection={"id": "video:00000000b4e4d7bc", "reveal": {"ratio": 1.7777777777777777, "points": [[24, 202], [34, 214], [38, 229], [46, 235], [55, 236], [61, 243], [68, 240], [82, 243], [90, 255], [102, 255], [116, 268], [127, 269], [133, 273], [138, 273], [142, 270], [146, 274], [153, 272], [163, 275], [174, 270], [180, 273], [185, 272], [186, 273], [183, 277], [190, 273], [188, 272], [189, 269], [194, 272], [202, 271], [197, 266], [196, 261], [204, 261], [202, 254], [204, 252], [206, 254], [209, 254], [210, 256], [210, 252], [214, 251], [215, 253], [216, 249], [219, 246], [220, 261], [228, 256], [230, 258], [229, 261], [233, 269], [235, 269], [240, 257], [246, 251], [255, 250], [260, 252], [266, 248], [268, 235], [272, 226], [288, 208], [282, 197], [276, 196], [272, 193], [260, 194], [259, 187], [261, 185], [252, 184], [243, 178], [232, 177], [230, 179], [199, 179], [195, 175], [192, 176], [183, 173], [162, 172], [152, 168], [126, 168], [122, 171], [105, 171], [97, 174], [91, 174], [81, 180], [71, 183], [68, 186], [67, 194], [64, 196], [55, 197], [47, 201], [38, 200]]}, "nonce": "e08299cdc75a4a5aac9b3b7cc6fafbf1"}
 SteamLibraryPath[$e]=$HOME/.var/app/com.valvesoftware.Steam/.local/share/Steam
 SystemAudioCapture=false
 VideoFolderPath=/home/prajwalnaik/.local/share/wekde/smooth-videos
@@ -42,7 +42,7 @@ WallpaperSource=file:/home/prajwalnaik/.local/share/wekde/smooth-videos/Miku Mon
 WallpaperWorkShopId=video:00000000b89874ec
 
 [Containments][1][Wallpaper][org.kde.image][General]
-Image=file:///home/prajwalnaik/Pictures/New Pics/532559.jpg
+Image=file:///home/prajwalnaik/Documents/Rice/Wallpapers-main/wallpapers/hollow-knight.jpg
 SlidePaths=/usr/share/wallpapers/
 
 [Containments][113]
@@ -83,6 +83,9 @@ lastScreen=1
 location=0
 plugin=org.kde.plasma.folder
 wallpaperplugin=org.kde.image
+
+[Containments][125][Wallpaper][org.kde.image][General]
+Image=file:///home/prajwalnaik/Documents/Rice/Wallpapers-main/wallpapers/hollow-knight.jpg
 
 [Containments][86]
 activityId=
@@ -181,7 +184,7 @@ hideWidget=true
 islandSeparatorPairing=false
 islandSeparatorWidget=local.rice.rail-divider
 islandsEnabled=true
-panelWidgets=[{"id":87,"name":"org.kde.plasma.kickoff","title":"Application Launcher","icon":"miku-launcher","inTray":false},{"id":117,"name":"local.rice.rail-title","title":"Active Window Title","icon":"video-display","inTray":false},{"id":128,"name":"local.rice.rail-workspaces","title":"Rail Workspaces","icon":"preferences-desktop-virtual","inTray":false},{"id":123,"name":"local.rice.rail-divider","title":"Rail Divider","icon":"video-display","inTray":false},{"id":114,"name":"local.rice.clockmedia","title":"Clock and Media","icon":"preferences-system-time","inTray":false},{"id":116,"name":"com.github.luciotorelli.quicksettings","title":"Quick Settings","icon":"preferences-system","inTray":false},{"id":124,"name":"local.rice.rail-divider","title":"Rail Divider","icon":"video-display","inTray":false},{"id":91,"name":"org.kde.plasma.systemtray","title":"System Tray","icon":"preferences-desktop-notification","inTray":false},{"id":118,"name":"local.rice.rail-power","title":"Rail Power & Right-Edge OSD","icon":"system-shutdown-symbolic","inTray":false},{"id":126,"name":"luisbocanegra.panel.colorizer","title":"Panel colorizer","icon":"desktop","inTray":false},{"id":-1,"name":"org.kde.plasma.notifications","title":"Notifications","icon":"notification-inactive-symbolic","inTray":true},{"id":-1,"name":"chrome_status_icon_1@ChatGPT","title":"ChatGPT","icon":"","inTray":true},{"id":-1,"name":"org.kde.plasma.volume","title":"Audio Volume","icon":"audio-volume-medium-symbolic","inTray":true},{"id":-1,"name":"org.kde.plasma.bluetooth","title":"Bluetooth","icon":"network-bluetooth-symbolic","inTray":true},{"id":-1,"name":"org.kde.plasma.brightness","title":"Brightness & Color","icon":"brightness-high-symbolic","inTray":true},{"id":-1,"name":"org.kde.plasma.networkmanagement","title":"Networks","icon":"network-wireless-80-symbolic","inTray":true},{"id":-1,"name":"org.kde.plasma.battery","title":"Power & Battery","icon":"battery-full-symbolic","inTray":true},{"id":-1,"name":"org.kde.plasma.systemtray.expand","title":"Show hidden icons","icon":"arrow-down","inTray":true}]
+panelWidgets=[{"id":87,"name":"org.kde.plasma.kickoff","title":"Application Launcher","icon":"miku-launcher","inTray":false},{"id":117,"name":"local.rice.rail-title","title":"Active Window Title","icon":"video-display","inTray":false},{"id":128,"name":"local.rice.rail-workspaces","title":"Rail Workspaces","icon":"preferences-desktop-virtual","inTray":false},{"id":123,"name":"local.rice.rail-divider","title":"Rail Divider","icon":"video-display","inTray":false},{"id":114,"name":"local.rice.clockmedia","title":"Clock and Media","icon":"preferences-system-time","inTray":false},{"id":116,"name":"com.github.luciotorelli.quicksettings","title":"Quick Settings","icon":"preferences-system","inTray":false},{"id":124,"name":"local.rice.rail-divider","title":"Rail Divider","icon":"video-display","inTray":false},{"id":91,"name":"org.kde.plasma.systemtray","title":"System Tray","icon":"preferences-desktop-notification","inTray":false},{"id":118,"name":"local.rice.rail-power","title":"Rail Power & Right-Edge OSD","icon":"system-shutdown-symbolic","inTray":false},{"id":126,"name":"luisbocanegra.panel.colorizer","title":"Panel colorizer","icon":"desktop","inTray":false},{"id":-1,"name":"org.kde.plasma.notifications","title":"Notifications","icon":"notification-inactive-symbolic","inTray":true},{"id":-1,"name":"","title":"","icon":"","inTray":true},{"id":-1,"name":"org.kde.plasma.volume","title":"Audio Volume","icon":"audio-volume-medium-symbolic","inTray":true},{"id":-1,"name":"org.kde.plasma.bluetooth","title":"Bluetooth","icon":"network-bluetooth-symbolic","inTray":true},{"id":-1,"name":"org.kde.plasma.brightness","title":"Brightness & Color","icon":"brightness-high-symbolic","inTray":true},{"id":-1,"name":"org.kde.plasma.networkmanagement","title":"Networks","icon":"network-wireless-80-symbolic","inTray":true},{"id":-1,"name":"org.kde.plasma.battery","title":"Power & Battery","icon":"battery-full-symbolic","inTray":true},{"id":-1,"name":"org.kde.plasma.systemtray.expand","title":"Show hidden icons","icon":"arrow-down","inTray":true}]
 pluginFound=true
 
 [Containments][86][Applets][128]
@@ -300,4 +303,4 @@ AppletOrder=87;117;128;123;114;116;124;91;118;126
 
 [ScreenMapping]
 itemsOnDisabledScreens=
-screenMapping=desktop:/PES 2017 Settings.desktop,0,612397f1-5028-45d9-9a28-660d8bf35b45,desktop:/Hollow Knight.desktop,0,612397f1-5028-45d9-9a28-660d8bf35b45,desktop:/Fortnite.desktop,0,612397f1-5028-45d9-9a28-660d8bf35b45,desktop:/Pro Evolution Soccer 2017.desktop,0,612397f1-5028-45d9-9a28-660d8bf35b45
+screenMapping=desktop:/Hollow Knight.desktop,0,612397f1-5028-45d9-9a28-660d8bf35b45,desktop:/PES 2017 Settings.desktop,0,612397f1-5028-45d9-9a28-660d8bf35b45,desktop:/Pro Evolution Soccer 2017.desktop,0,612397f1-5028-45d9-9a28-660d8bf35b45,desktop:/Fortnite.desktop,0,612397f1-5028-45d9-9a28-660d8bf35b45

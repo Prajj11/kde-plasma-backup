@@ -1,0 +1,10 @@
+[Unit]
+Description=Synchronize Konsole with the Plasma wallpaper accent
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 -u %h/.local/share/rice-wallpaper-palette/konsole_palette.py
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

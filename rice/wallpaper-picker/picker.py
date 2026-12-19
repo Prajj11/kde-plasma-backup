@@ -1,170 +1,192 @@
 #!/usr/bin/python3
 from concurrent.futures import ThreadPoolExecutor
 import configparser
+import fcntl
 from dataclasses import dataclass
 import json
 import hashlib
 import os
 from pathlib import Path
-import struct
 import subprocess
+import random
 import sys
 import uuid
 
 from gi.repository import Gio, GLib
+from PIL import Image, ImageOps
 
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
-CACHE = Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache"))
-PLAYLISTS = CONFIG / "wekde/playlists.json"
-PLUGIN = "com.github.captsilver.wallpaperEngineKde"
+QUICKPAPER = Path(__file__).resolve().parent / "quickpaper"
+
+
+def quickpaper_settings():
+    """Read the upstream config with the Plasma-specific preferences layered over it."""
+    settings = json.loads((QUICKPAPER / "config.json").read_text())
+    settings.update(json.loads((QUICKPAPER / "local.json").read_text()))
+    return settings
+
+
+def configured_path(key):
+    return Path(os.path.expandvars(quickpaper_settings()[key])).expanduser().resolve()
+
+
+LIBRARY = configured_path("wallpaper_path")
+PLAYLIST = CONFIG / "rice-static-wallpapers/playlist.json"
+THUMBNAILS = configured_path("cache_path")
+STILL_POSTERS = HOME / ".local/share/rice-static-posters"
+PLUGIN = "org.kde.image"
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".avif", ".bmp", ".jxl", ".gif"}
 SERVICE = "org.kde.plasmashell"
-ENGINE = "com.github.captsilver.WallpaperEngine"
 RUNNER = "local.rice.WallpaperPicker"
 RUNNER_PATH = "/WallpaperPicker"
 
 
-def call(path, method, *args):
-    return subprocess.check_output(
-        ["qdbus-qt6", SERVICE, path, method, *args], text=True, timeout=5
-    ).strip()
+def appearance():
+    # Use the downloaded upstream config and layer the local Plasma preferences over it.
+    settings = quickpaper_settings()
+    keys = (
+        "card_width", "card_height", "slant", "card_radius", "neighbor_width",
+        "spacing", "visible_neighbors", "neighbor_opacity", "overlay_opacity",
+        "scroll_duration", "fast_jump", "fill_duration", "unfill_duration",
+        "pulse_duration", "loading_width", "loading_height",
+    )
+    return {key: settings[key] for key in keys}
 
 
-def engine(method, *args):
-    return call("/WallpaperEngine", f"{ENGINE}.{method}", *args)
 
-
-def active():
-    data = json.loads(PLAYLISTS.read_text())
-    playlist_id = engine("CurrentPlaylistId")
-    playlist = next((p for p in data["playlists"] if p["id"] == playlist_id), None)
-    if not playlist:
-        raise ValueError("Activate a Wallpaper Engine playlist first.")
-    return data, playlist
-
-
-def setting(key):
-    return subprocess.check_output([
-        "kreadconfig6", "--file", "plasma-org.kde.plasma.desktop-appletsrc",
-        "--group", "Containments", "--group", "1", "--group", "Wallpaper",
-        "--group", PLUGIN, "--group", "General", "--key", key
-    ], text=True, timeout=4).strip()
-
-
-def video_id(path):
-    value = 0x811c9dc5
-    for (unit,) in struct.iter_unpack("<H", str(path).encode("utf-16-le")):
-        value ^= unit
-        if value >= 2**31:
-            value -= 2**32
-        value = int(float(value) * 0x01000193) & 0xffffffff
-    return f"video:{value:016x}"
+def current():
+    connection = Gio.bus_get_sync(Gio.BusType.SESSION)
+    response = connection.call_sync(
+        SERVICE, "/PlasmaShell", "org.kde.PlasmaShell", "wallpaper",
+        GLib.Variant("(u)", (0,)), GLib.VariantType.new("(a{sv})"),
+        Gio.DBusCallFlags.NONE, 5000, None,
+    )
+    settings, = response.unpack()
+    if settings.get("wallpaperPlugin") != PLUGIN:
+        raise ValueError("Activate Plasma's Image wallpaper first.")
+    image = settings.get("Image", "")
+    if not image:
+        return ""
+    path = Gio.File.new_for_commandline_arg(image).get_path()
+    return Path(path).resolve().as_uri() if path else ""
 
 
 @dataclass(frozen=True)
 class Entry:
     id: str
     title: str
-    preview: Path | None
-    video: Path | None
-    still: bool
+    preview: Path
+    still: bool = True
+
+
+def cache_key(source):
+    stat = source.stat()
+    return hashlib.sha256(f"{source}:{stat.st_mtime_ns}:{stat.st_size}".encode()).hexdigest()
+
+
+def still_image(source):
+    if source.suffix.lower() != ".gif":
+        return source
+    # Keep the original animation untouched and give Plasma a single still frame.
+    STILL_POSTERS.mkdir(parents=True, exist_ok=True)
+    target = STILL_POSTERS / f"{cache_key(source)}.png"
+    if not target.is_file():
+        with Image.open(source) as image:
+            image.seek(0)
+            image.convert("RGB").save(target, "PNG")
+    return target
+
+
+def playlist_paths():
+    library = LIBRARY.resolve()
+    sources = {}
+    for image in LIBRARY.rglob("*"):
+        if image.suffix.lower() not in IMAGE_EXTENSIONS or not image.is_file():
+            continue
+        path = image.resolve()
+        if path.is_relative_to(library):
+            sources[path.relative_to(library).as_posix()] = path
+
+    # Store the shuffled order once. Keep it stable across searches and reopenings.
+    PLAYLIST.parent.mkdir(parents=True, exist_ok=True)
+    with PLAYLIST.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            saved = json.loads(PLAYLIST.read_text())
+            old = saved["order"] if saved.get("library") == str(library) else []
+        except (OSError, ValueError, KeyError, TypeError):
+            old = []
+        order = list(dict.fromkeys(name for name in old if name in sources))
+        added = list(set(sources) - set(order))
+        if added:
+            # Reshuffle the playlist when new images are added.
+            order.extend(added)
+            random.SystemRandom().shuffle(order)
+        if order != old or not PLAYLIST.exists():
+            temporary = PLAYLIST.with_suffix(".tmp")
+            temporary.write_text(json.dumps({"library": str(library), "order": order}, indent=2) + "\n")
+            temporary.replace(PLAYLIST)
+    return [sources[name] for name in order]
 
 
 def entries():
-    _, playlist = active()
-    workshop = Path(setting("SteamLibraryPath").replace("$HOME", str(HOME))).expanduser()
-    workshop = workshop / "steamapps/workshop/content/431960"
-    videos = Path(setting("VideoFolderPath")).expanduser()
-    local = {video_id(p): p for p in videos.iterdir() if p.is_file()} if videos.is_dir() else {}
     result = []
-    for item in playlist["items"]:
-        wid = item["workshop_id"]
-        if wid in local:
-            video = local[wid]
-            cached = CACHE / "wescene-renderer/video-thumbs" / (wid[6:] + ".jpg")
-            if video.stem.casefold().startswith("qylock - "):
-                continue
-            preview = cached if cached.is_file() else None
-            result.append(Entry(wid, video.stem, preview, video, False))
-        elif wid.isdecimal():
-            folder = workshop / wid
-            try:
-                project = json.loads((folder / "project.json").read_text(encoding="utf-8-sig"))
-            except (OSError, ValueError):
-                continue
-            preview = folder / project.get("preview", "preview.jpg")
-            is_video = str(project.get("type", "")).lower() == "video"
-            video = folder / project["file"] if is_video and project.get("file") else None
-            result.append(Entry(wid, project.get("title") or wid, preview, video, False))
+    for source in playlist_paths():
+        path = still_image(source)
+        result.append(Entry(path.as_uri(), source.stem, path))
     return result
 
 
-def prepare(items):
-    cache = CACHE / "rice-outlines"
-    cache.mkdir(parents=True, exist_ok=True)
-    paths = {}
-    jobs = []
-    for item in items:
-        source = item.preview if item.still else item.video
-        if not source or not source.is_file():
-            continue
-        key = hashlib.sha256(f"{source}:{source.stat().st_mtime_ns}".encode()).hexdigest()
-        dest = cache / (key + ".json")
-        paths[item.id] = dest
-        if not dest.exists():
-            jobs.append((str(source), str(dest)))
-    python = HOME / ".local/share/rice-silhouette/env/bin/python"
-    if jobs and python.exists():
-        worker = subprocess.Popen(["nice", "-n", "14", python, Path(__file__).with_name("cache.py")],
-                                  stdin=subprocess.PIPE, text=True)
-        worker.stdin.write(json.dumps(jobs))
-        worker.stdin.close()
-    return paths
-
-
-def thumbnail_source(entry):
-    if entry.preview and entry.preview.is_file():
-        return entry.preview
-    return entry.video if entry.video and entry.video.is_file() else None
+def thumbnail_path(source):
+    return THUMBNAILS / f"{cache_key(source)}.jpg"
 
 
 def generate_thumbnail(source, target):
-    temporary = target.with_suffix(".tmp.jpg")
+    # Decode one source at a time per worker. The finished JPEG is at most 720×405.
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_suffix(f".{os.getpid()}.{uuid.uuid4().hex}.tmp")
     try:
-        subprocess.run(["nice", "-n", "12", "ffmpeg", "-nostdin", "-loglevel", "error",
-                        "-y", "-threads", "1", "-filter_threads", "1", "-i", source,
-                        "-frames:v", "1", "-vf", "scale=720:405:force_original_aspect_ratio=decrease",
-                        "-threads", "1", temporary], check=True, timeout=14)
+        with Image.open(source) as image:
+            image.draft("RGB", (720, 405))
+            image = ImageOps.exif_transpose(image)
+            image.thumbnail((720, 405), Image.Resampling.LANCZOS, reducing_gap=2.0)
+            image.convert("RGB").save(temporary, format="JPEG", quality=85)
         temporary.replace(target)
         return target.absolute().as_uri()
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, ValueError):
         temporary.unlink(missing_ok=True)
         return ""
 
 
+def cache_collection():
+    items = entries()
+    completed = 0
+    failed = []
+    for item in items:
+        target = thumbnail_path(item.preview)
+        if target.is_file() or generate_thumbnail(item.preview, target):
+            completed += 1
+        else:
+            failed.append(item.title)
+        if completed % 50 == 0 and completed:
+            print(f"{completed}/{len(items)} thumbnails ready", flush=True)
+    print(f"{completed}/{len(items)} thumbnails ready; {len(failed)} failed", flush=True)
+    if failed:
+        print("Failed:", failed, flush=True)
+    return not failed
 
-def select(wid):
-    _, playlist = active()
-    index = next((i for i, item in enumerate(playlist["items"]) if item["workshop_id"] == wid), -1)
-    if index < 0 and not any(e.still and e.id == wid for e in entries()):
-        raise ValueError("Unknown still")
-    if engine("CurrentWorkshopId") == wid and int(engine("CurrentItemIndex")) == index:
+
+
+def select(wid, restore_ids=()):
+    if wid not in restore_ids and not any(entry.id == wid for entry in entries()):
+        raise ValueError("Wallpaper is not in the static collection.")
+    if current() == wid:
         return
-    request = json.dumps({"id": wid, "playlist": playlist["id"], "index": index,
-                          "count": len(playlist["items"]), "nonce": uuid.uuid4().hex})
-    deliver(request)
-
-
-def deliver(request):
-    script = """
-for (var desktop of desktops()) {
-    if (desktop.wallpaperPlugin !== %s) continue;
-    desktop.currentConfigGroup = ["Wallpaper", desktop.wallpaperPlugin, "General"];
-    desktop.writeConfig("RiceWallpaperSelection", %s);
-    desktop.reloadConfig();
-}
-""" % (json.dumps(PLUGIN), json.dumps(request))
-    call("/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", script)
+    path = Gio.File.new_for_uri(wid).get_path()
+    if not path or not Path(path).is_file():
+        raise ValueError("Wallpaper file is missing.")
+    subprocess.run(["plasma-apply-wallpaperimage", path], check=True, timeout=8)
 
 
 def desktop_palette():
@@ -193,67 +215,89 @@ def serve():
     xml = """
 <node><interface name="local.rice.WallpaperPicker">
 <method name="Toggle"/>
+<method name="Random"><arg type="s" direction="out"/></method>
 <signal name="ToggleRequested"/>
 <signal name="ThumbnailReady"><arg type="s"/><arg type="s"/></signal>
+<signal name="TransitionFinished"><arg type="s"/></signal>
+<method name="TransitionComplete"><arg type="s" direction="in"/></method>
 <method name="Begin"><arg type="s" direction="out"/></method>
 <method name="RestoreTheme"><arg type="s" direction="in"/><arg type="s" direction="out"/></method>
 <method name="List"><arg type="s" direction="out"/></method>
-<method name="Reveal"><arg type="s" direction="in"/><arg type="s" direction="out"/></method>
+<method name="Current"><arg type="s" direction="out"/></method>
+<method name="Warm"><arg type="s" direction="in"/><arg type="s" direction="out"/></method>
 <method name="Select"><arg type="s" direction="in"/><arg type="s" direction="out"/></method>
 </interface></node>
 """
     connection = Gio.bus_get_sync(Gio.BusType.SESSION)
     interface = Gio.DBusNodeInfo.new_for_xml(xml).interfaces[0]
 
-    paths = {}
     sessions = {}
     settle_source = 0
-    thumbnail_dir = CACHE / "rice-carousel"
-    thumbnail_dir.mkdir(parents=True, exist_ok=True)
-    thumbnail_pool = ThreadPoolExecutor(max_workers=2)
-    queued = set()
+    thumbnail_pool = ThreadPoolExecutor(max_workers=1)
+    thumbnail_jobs = {}
+    collection = {}
 
     def signal(name, args=None):
         connection.emit_signal(None, RUNNER_PATH, RUNNER, name, args)
 
     def publish_thumbnail(wid, key, future):
-        queued.discard(key)
-        uri = future.result()
-        if uri:
-            signal("ThumbnailReady", GLib.Variant("(ss)", (wid, uri)))
+        if thumbnail_jobs.get(key) is future:
+            del thumbnail_jobs[key]
+        if not future.cancelled():
+            uri = future.result()
+            if uri:
+                signal("ThumbnailReady", GLib.Variant("(ss)", (wid, uri)))
         return GLib.SOURCE_REMOVE
 
     def preview_uri(entry):
-        source = thumbnail_source(entry)
-        if not source:
-            return ""
-        if source == entry.preview and source.suffix.lower() not in {".gif", ".webp", ".apng"}:
-            return source.absolute().as_uri()
-        key = hashlib.sha256(f"{source}:{source.stat().st_mtime_ns}".encode()).hexdigest()
-        target = thumbnail_dir / f"{key}.jpg"
-        if target.is_file():
-            return target.absolute().as_uri()
-        if key not in queued:
-            queued.add(key)
-            work = thumbnail_pool.submit(generate_thumbnail, source, target)
-            work.add_done_callback(lambda future: GLib.idle_add(publish_thumbnail, entry.id, key, future))
-        return source.absolute().as_uri() if source == entry.preview else ""
+        target = thumbnail_path(entry.preview)
+        return target.absolute().as_uri() if target.is_file() else entry.preview.as_uri()
+
+    def warm(ids):
+        # Only outstanding cards near the current selection need work.
+        requested = {}
+        for wid in ids[:40]:
+            entry = collection.get(wid)
+            if entry is not None:
+                target = thumbnail_path(entry.preview)
+                if not target.is_file():
+                    requested[target] = entry
+        for target, job in list(thumbnail_jobs.items()):
+            if target not in requested and job.cancel():
+                del thumbnail_jobs[target]
+        for target, entry in requested.items():
+            if target in thumbnail_jobs:
+                continue
+            job = thumbnail_pool.submit(generate_thumbnail, entry.preview, target)
+            thumbnail_jobs[target] = job
+            job.add_done_callback(
+                lambda future, wid=entry.id, key=target: GLib.idle_add(publish_thumbnail, wid, key, future)
+            )
 
     def dispatch(_connection, _sender, _path, _interface, method, params, reply):
-        nonlocal settle_source, paths
+        nonlocal settle_source
         try:
             if method == "Toggle":
                 signal("ToggleRequested")
                 reply.return_value(None)
                 return
-            if settle_source and method != "List":
+            if method == "TransitionComplete":
+                uri, = params.unpack()
+                path = Gio.File.new_for_commandline_arg(uri).get_path()
+                if path:
+                    signal("TransitionFinished", GLib.Variant("(s)", (Path(path).resolve().as_uri(),)))
+                reply.return_value(None)
+                return
+            if settle_source and method not in ("List", "Current", "Warm"):
                 GLib.source_remove(settle_source)
                 settle_source = 0
             if method in ("List", "Begin"):
                 items = entries()
-                paths = prepare(items)
+                collection.clear()
+                collection.update((entry.id, entry) for entry in items)
                 payload = {
-                    "current": engine("CurrentWorkshopId"),
+                    "current": current(),
+                    "appearance": appearance(),
                     "entries": [
                         {"id": e.id, "title": e.title, "still": e.still,
                          "preview": preview_uri(e)}
@@ -266,25 +310,33 @@ def serve():
                         sessions.pop(next(iter(sessions)))
                     sessions[token] = (payload["current"], desktop_palette())
                     payload["session"] = token
-            elif method == "Reveal":
-                wid, = params.unpack()
-                path = paths.get(wid)
-                trace = json.loads(path.read_text()) if path and path.exists() else {}
-                deliver(json.dumps(dict(id=wid, reveal=trace, nonce=uuid.uuid4().hex)))
-                payload = {"trace": bool(trace)}
+            elif method == "Warm":
+                wanted, = params.unpack()
+                warm(json.loads(wanted))
+                payload = {"ready": True}
+            elif method == "Random":
+                current_id = current()
+                candidates = [entry.id for entry in entries() if entry.id != current_id]
+                if not candidates:
+                    raise ValueError("Add at least two wallpapers to choose a different random image.")
+                choice = random.SystemRandom().choice(candidates)
+                select(choice)
+                payload = {"requested": choice}
+            elif method == "Current":
+                payload = {"current": current()}
             elif method == "RestoreTheme":
                 token, = params.unpack()
                 saved = sessions.get(token)
-                if not saved or engine("CurrentWorkshopId") != saved[0]:
+                if not saved or current() != saved[0]:
                     raise ValueError("Wallpaper changed before theme restoration")
                 restore_palette(saved[1])
-                # Plasma may sample a later video frame after the crossfade.
+                # Plasma may sample the restored image again after the crossfade.
                 # Reconcile briefly, stopping as soon as another selection starts.
                 remaining = 8
                 def settle():
                     nonlocal remaining, settle_source
                     try:
-                        if engine("CurrentWorkshopId") == saved[0]:
+                        if current() == saved[0]:
                             restore_palette(saved[1])
                             remaining -= 1
                             if remaining:
@@ -297,10 +349,10 @@ def serve():
                 payload = {"restored": True}
             else:
                 wid, = params.unpack()
-                select(wid)
+                select(wid, (session[0] for session in sessions.values()))
                 payload = {"requested": wid}
-        except (OSError, ValueError, StopIteration, subprocess.SubprocessError) as error:
-            payload = {"error": str(error) or "Wallpaper is no longer in the playlist."}
+        except (OSError, ValueError, GLib.Error, StopIteration, subprocess.SubprocessError) as error:
+            payload = {"error": str(error) or "Wallpaper is no longer in the collection."}
         reply.return_value(GLib.Variant("(s)", (json.dumps(payload),)))
 
     connection.register_object(RUNNER_PATH, interface, dispatch, None, None)
@@ -309,7 +361,9 @@ def serve():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "--select":
+    if len(sys.argv) == 2 and sys.argv[1] == "--cache-thumbnails":
+        sys.exit(0 if cache_collection() else 1)
+    elif len(sys.argv) == 3 and sys.argv[1] == "--select":
         select(sys.argv[2])
     else:
         serve()

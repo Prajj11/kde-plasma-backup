@@ -90,6 +90,27 @@ def blur_strength():
     return min(15, max(1, saved))
 
 
+def set_background_transparency(enabled):
+    rules = "kwinrulesrc"
+    group = "rice-app-translucency"
+    if read_setting(rules, group, "opacityactiverule", "") != "2":
+        return
+    changed = False
+    for key, default in (("opacityactive", 96), ("opacityinactive", 94)):
+        current = read_setting(rules, group, key, 100)
+        if enabled:
+            target = read_setting("rice-appearancerc", "Glass", key, default)
+        else:
+            if current != "100":
+                write_setting("rice-appearancerc", "Glass", key, current)
+            target = "100"
+        if current != target:
+            write_setting(rules, group, key, target)
+            changed = True
+    if changed:
+        command("qdbus-qt6", "org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure")
+
+
 def set_blur(strength):
     if strength:
         write_setting("kwinrc", "Effect-blur", "BlurStrength", strength)
@@ -147,6 +168,7 @@ def handle_method(connection, sender, path, interface, method, parameters, invoc
         if method == "ToggleBlur":
             strength = 0 if effect_loaded("blur") else blur_strength()
             set_blur(strength)
+            set_background_transparency(bool(strength))
             invocation.return_value(GLib.Variant("(s)", (str(strength),)))
             return
 
@@ -159,6 +181,7 @@ def handle_method(connection, sender, path, interface, method, parameters, invoc
                 write_setting("kwinrc", "Effect-blur", "BlurStrength", strength)
             applied = strength if enabled == "true" else 0
             set_blur(applied)
+            set_background_transparency(bool(applied))
             invocation.return_value(GLib.Variant("(s)", (str(applied),)))
             return
 

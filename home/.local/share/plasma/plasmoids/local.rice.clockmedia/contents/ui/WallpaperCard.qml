@@ -10,10 +10,11 @@ Item {
     required property real emphasis
     required property real imageWidth
     required property real slant
+    required property real cornerRadius
     required property color accent
     signal chosen
 
-    readonly property real roundness: Math.min(18, (width - slant) / 3, height / 3)
+    readonly property real roundness: Math.min(cornerRadius, (width - slant) / 3, height / 3)
     readonly property real dx: roundness * slant / Math.hypot(slant, height)
     readonly property real dy: roundness * height / Math.hypot(slant, height)
     readonly property real edgeLeft: (imageWidth - width) / 2

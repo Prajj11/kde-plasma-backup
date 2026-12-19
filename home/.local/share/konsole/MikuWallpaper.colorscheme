@@ -5,91 +5,91 @@ Opacity=0.78
 Wallpaper=
 
 [Background]
-Color=14,33,18
+Color=26,38,64
 
 [BackgroundFaint]
-Color=22,41,26
+Color=33,46,71
 
 [BackgroundIntense]
-Color=30,49,33
+Color=41,53,77
 
 [Foreground]
-Color=239,255,238
+Color=240,253,255
 
 [ForegroundFaint]
-Color=187,204,187
+Color=191,204,211
 
 [ForegroundIntense]
-Color=239,255,238
+Color=240,253,255
 
 [Color0]
-Color=79,96,82
+Color=89,100,119
 
 [Color0Faint]
-Color=78,94,81
+Color=88,98,117
 
 [Color0Intense]
-Color=111,128,113
+Color=119,131,146
 
 [Color1]
-Color=191,110,93
+Color=197,120,142
 
 [Color1Faint]
-Color=177,122,107
+Color=183,129,149
 
 [Color1Intense]
-Color=201,139,122
+Color=206,147,165
 
 [Color2]
-Color=65,171,98
+Color=66,168,138
 
 [Color2Faint]
-Color=57,149,85
+Color=80,158,139
 
 [Color2Intense]
-Color=100,188,126
+Color=101,185,161
 
 [Color3]
-Color=214,140,58
+Color=214,136,111
 
 [Color3Faint]
-Color=182,123,52
+Color=188,127,111
 
 [Color3Intense]
-Color=219,163,94
+Color=219,159,140
 
 [Color4]
-Color=105,151,200
+Color=114,155,228
 
 [Color4Faint]
-Color=98,138,175
+Color=108,142,205
 
 [Color4Intense]
-Color=132,172,208
+Color=139,175,233
 
 [Color5]
-Color=182,135,170
+Color=191,138,201
 
 [Color5Faint]
-Color=160,126,151
+Color=170,129,183
 
 [Color5Intense]
-Color=193,159,184
+Color=201,161,212
 
 [Color6]
-Color=101,151,102
+Color=109,144,219
 
 [Color6Faint]
-Color=104,144,106
+Color=120,146,203
 
 [Color6Intense]
-Color=129,172,129
+Color=135,166,226
 
 [Color7]
-Color=239,255,238
+Color=240,253,255
 
 [Color7Faint]
-Color=203,219,203
+Color=206,219,224
 
 [Color7Intense]
-Color=239,255,238
+Color=240,253,255

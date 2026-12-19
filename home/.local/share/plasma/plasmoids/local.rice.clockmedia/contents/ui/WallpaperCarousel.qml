@@ -1,6 +1,7 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.workspace.dbus as DBus
+import "QuickPaperSearch.js" as QuickPaperSearch
 
 FocusScope {
     id: carousel
@@ -10,17 +11,27 @@ FocusScope {
     readonly property string filterText: search.text.trim()
     readonly property color teal: "#70fbe5"
     property var thumbnailUpdates: ({})
+    property bool warmingThumbnails: false
     property var entries: []
+    property var appearance: ({})
+    readonly property real overlayOpacity: appearance.overlay_opacity ?? 0.82
+    readonly property int fastJump: appearance.fast_jump ?? 5
     property string currentId: ""
-    property string openingId: ""
     property string sessionToken: ""
-    property bool restoring: false
     property int currentIndex: 0
     property string status: i18n("Loading wallpapers…")
     property string applyingId: ""
     property bool loading: false
     property int checks: 0
-    readonly property var filtered: filterEntries(filterText)
+    property bool applyingWallpaper: false
+    property bool wallpaperApplied: false
+    property bool dismissAfterApply: false
+    property string finishedRevealId: ""
+    property real currentDim: applyingWallpaper ? Math.min(overlayOpacity, 0.48) : overlayOpacity
+    Behavior on currentDim {
+        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+    }
+    readonly property var filtered: QuickPaperSearch.filterEntries(entries, filterText)
     readonly property var selected: filtered[currentIndex]
     readonly property var displayed: entries.find(entry => entry.id === currentId) ?? selected
     property bool filterOnLoad: initialFilter.trim().length > 0
@@ -30,46 +41,19 @@ FocusScope {
     }
 
     function thumbnail(entry) {
-        return entry ? (thumbnailUpdates[entry.id] || entry.preview) : ""
+        return entry ? String(thumbnailUpdates[entry.id] || entry.preview) : ""
+    }
+
+    function warmThumbnails(ids) {
+        const missing = ids.filter(id => !thumbnailUpdates[id])
+        if (!missing.length && !warmingThumbnails)
+            return
+        warmingThumbnails = missing.length > 0
+        request("Warm", [JSON.stringify(missing)], () => {})
     }
 
     function displayTitle(title) {
         return title.replace(/\s+\(\d+,\s*(?:light|smooth)\)$/, "")
-    }
-
-    function normalize(text) {
-        return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    }
-
-    function matchScore(title, query) {
-        const exact = title.indexOf(query)
-        if (exact >= 0)
-            return 1000 - Math.min(exact, 300) + (exact === 0 ? 60 : 0)
-        let score = 0
-        let previous = -1
-        for (const character of query) {
-            const next = title.indexOf(character, previous + 1)
-            if (next < 0)
-                return -1
-            score += next === previous + 1 ? 14 : 0
-            score += next === 0 || /[\s/_-]/.test(title[next - 1]) ? 22 : 0
-            score -= next - previous - 1
-            previous = next
-        }
-        return Math.max(0, score + 320)
-    }
-
-    function filterEntries(query) {
-        if (!query)
-            return entries
-        const words = normalize(query).split(/\s+/)
-        return entries.map((entry, index) => {
-            const title = normalize(displayTitle(entry.title))
-            const scores = words.map(word => matchScore(title, word))
-            return {entry, index, score: scores.includes(-1) ? -1 : scores.reduce((a,b) => a+b, 0)}
-        }).filter(result => result.score >= 0)
-          .sort((a,b) => b.score - a.score || a.index - b.index)
-          .map(result => result.entry)
     }
 
     DBus.SignalWatcher {
@@ -77,7 +61,15 @@ FocusScope {
         path: "/WallpaperPicker"
         iface: "local.rice.WallpaperPicker"
         function dbusThumbnailReady(wallpaperId, uri) {
-            carousel.thumbnailUpdates = Object.assign({}, carousel.thumbnailUpdates, {[wallpaperId]: uri})
+            carousel.thumbnailUpdates = Object.assign({}, carousel.thumbnailUpdates, {[String(wallpaperId)]: String(uri)})
+        }
+        function dbusTransitionFinished(wallpaperId) {
+            const id = String(wallpaperId)
+            if (!carousel.applyingWallpaper || id !== (carousel.applyingId || carousel.currentId))
+                return
+            carousel.finishedRevealId = id
+            if (!carousel.applyingId)
+                carousel.finishApplied()
         }
     }
 
@@ -116,11 +108,10 @@ FocusScope {
             loading = false
             status = result.error || ""
             if (!result.error) {
-                if (result.session) {
-                    openingId = result.current
+                if (result.session)
                     sessionToken = result.session
-                }
                 currentId = result.current
+                appearance = result.appearance || ({})
                 entries = result.entries
                 const index = filtered.findIndex(entry => entry.id === (highlighted || currentId))
                 currentIndex = filterOnLoad ? 0 : Math.max(0, index)
@@ -131,29 +122,24 @@ FocusScope {
         })
     }
 
-    // A new highlight supersedes any preview that has not been sent yet.
-    property string pendingId: ""
-    property bool closeAfterSelection: false
-
+    // Upstream quickPaper highlights thumbnails while browsing and commits
+    // the actual wallpaper on Enter. This also avoids decoding many wallpapers
+    // concurrently while the user moves quickly through the cards.
     onFilterTextChanged: {
-        if (!entries.length || closeAfterSelection)
+        if (!entries.length || applyingWallpaper)
             return
-        pendingId = ""
-        settle.stop()
         const index = filtered.findIndex(entry => entry.id === currentId)
         currentIndex = filterText ? 0 : Math.max(0, index)
-        if (filterText && filtered.length)
-            selectIndex(0)
+        status = ""
     }
 
     function selectIndex(index) {
-        if (!filtered.length || closeAfterSelection)
+        if (!filtered.length || applyingWallpaper)
             return
         const count = filtered.length
         currentIndex = ((index % count) + count) % count
-        pendingId = selected.id
         status = ""
-        settle.restart()
+        wallpaperApplied = false
     }
 
     function move(step) {
@@ -161,59 +147,21 @@ FocusScope {
     }
 
     function apply() {
-        if (!selected || closeAfterSelection)
+        if (!selected || applyingWallpaper)
             return
-        restoring = false
-        finishWith(selected.id)
-    }
-
-    function cancel() {
-        if (closeAfterSelection)
-            return
-        if (!openingId) {
-            applied("")
+        status = ""
+        if (selected.id === currentId) {
+            wallpaperApplied = true
+            completedTimer.restart()
             return
         }
-        restoring = true
-        finishWith(openingId)
-    }
-
-    function finishClose() {
-        if (!restoring) {
-            applied(currentId)
-            return
-        }
-        request("RestoreTheme", [sessionToken], result => {
-            if (result.error) {
-                status = result.error
-                closeAfterSelection = false
-                restoring = false
-            } else {
-                applied("")
-            }
-        })
-    }
-
-    function finishWith(target) {
-        settle.stop()
-        closeAfterSelection = true
-        pendingId = target
-        sendPending()
-    }
-
-    function sendPending() {
-        if (applyingId || !pendingId || settle.running)
-            return
-        const target = pendingId
-        pendingId = ""
-        if (target === currentId) {
-            if (closeAfterSelection)
-                finishClose()
-            return
-        }
-        applyingId = target
+        completedTimer.stop()
+        wallpaperApplied = false
+        finishedRevealId = ""
+        applyingWallpaper = true
+        applyingId = selected.id
         checks = 0
-        request("Select", [target], result => {
+        request("Select", [applyingId], result => {
             if (result.error)
                 finishSelection(result.error)
             else
@@ -221,52 +169,68 @@ FocusScope {
         })
     }
 
+    function cancel() {
+        if (applyingWallpaper) {
+            dismissAfterApply = true
+            return
+        }
+        warmThumbnails([])
+        applied("")
+    }
+
     function finishSelection(error) {
         const target = applyingId
         applyingId = ""
         if (error) {
             status = error
-            currentId = ""
-            if (!pendingId)
-                closeAfterSelection = false
-        } else {
-            currentId = target
-            status = ""
+            applyingWallpaper = false
+            if (dismissAfterApply)
+                cancel()
+            return
         }
-        if (pendingId)
-            sendPending()
-        else if (closeAfterSelection)
-            finishClose()
-    }
-
-    Timer {
-        id: settle
-        interval: 350
-        onTriggered: carousel.sendPending()
+        currentId = target
+        // Normally the native renderer reports its completed reveal. The
+        // timeout also allows use with the stock Plasma plugin or a failed shader.
+        if (finishedRevealId === target)
+            finishApplied()
+        else
+            finishTransition.restart()
     }
 
     Timer {
         id: verify
         interval: 160
         onTriggered: {
-            const reply = DBus.SessionBus.asyncCall({
-                service: "org.kde.plasmashell", path: "/WallpaperEngine",
-                iface: "com.github.captsilver.WallpaperEngine",
-                member: "CurrentWorkshopId", arguments: [], signature: "()"
-            })
-            function finish() {
-                if (!reply.isError && String(reply.value) === carousel.applyingId)
+            carousel.request("Current", [], result => {
+                if (!result.error && result.current === carousel.applyingId)
                     carousel.finishSelection("")
-                else if (++carousel.checks >= 24)
+                else if (++carousel.checks >= 36)
                     carousel.finishSelection(i18n("Wallpaper did not load"))
                 else
                     verify.restart()
-            }
-            if (reply.isFinished)
-                finish()
-            else
-                reply.finished.connect(finish)
+            })
         }
+    }
+
+    function finishApplied() {
+        finishTransition.stop()
+        applyingWallpaper = false
+        wallpaperApplied = true
+        completedTimer.restart()
+        if (dismissAfterApply)
+            cancel()
+    }
+
+    Timer {
+        id: finishTransition
+        interval: 8000
+        onTriggered: carousel.finishApplied()
+    }
+
+    Timer {
+        id: completedTimer
+        interval: (carousel.appearance.unfill_duration ?? 500) + 400
+        onTriggered: carousel.wallpaperApplied = false
     }
 
     Component.onCompleted: reload()
@@ -285,9 +249,9 @@ FocusScope {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0; color: "#ca03090e" }
-            GradientStop { position: 0.42; color: "#d103090e" }
-            GradientStop { position: 1; color: "#e103080d" }
+            GradientStop { position: 0; color: Qt.rgba(3/255, 9/255, 14/255, Math.max(0, carousel.currentDim - 0.03)) }
+            GradientStop { position: 0.42; color: Qt.rgba(3/255, 9/255, 14/255, carousel.currentDim) }
+            GradientStop { position: 1; color: Qt.rgba(3/255, 8/255, 13/255, Math.min(1, carousel.currentDim + 0.06)) }
         }
         TapHandler { onTapped: carousel.focusSearch() }
     }
@@ -312,25 +276,75 @@ FocusScope {
     Item {
         id: strip
         width: parent.width
-        height: Math.min(275, parent.height * 0.34, parent.width * 0.44)
+        height: Math.min(carousel.appearance.card_height ?? 275, parent.height * 0.34, parent.width * 0.44)
         y: Math.round(parent.height * 0.43 - height / 2 + 10 * (1 - carousel.opacity))
         clip: true
-        readonly property int slideDuration: 285
-        readonly property real slant: height * 0.20
-        readonly property real activeWidth: Math.min(500, parent.width * 0.56)
-        readonly property real neighborWidth: Math.min(90, parent.width * 0.13)
-        readonly property real stride: neighborWidth + 5
-        readonly property int visibleNeighbors: Math.ceil((width - activeWidth) / (2 * stride)) + 2
+        readonly property int slideDuration: carousel.appearance.scroll_duration ?? 285
+        readonly property real slant: height * (carousel.appearance.slant ?? 0.20)
+        readonly property real activeWidth: Math.min(carousel.appearance.card_width ?? 500, parent.width * 0.56)
+        readonly property real neighborWidth: Math.min(carousel.appearance.neighbor_width ?? 90, parent.width * 0.13)
+        readonly property real stride: neighborWidth + (carousel.appearance.spacing ?? 5)
+        readonly property real neighborOpacity: carousel.appearance.neighbor_opacity ?? 0.65
+        readonly property int visibleNeighbors: Math.min(carousel.appearance.visible_neighbors ?? 15, Math.ceil((width - activeWidth) / (2 * stride)) + 2)
+
+        // Keep a small ring of visible cards. A collection can contain hundreds
+        // of images, but the scene only needs the current card and its neighbors.
+        ListModel { id: visibleSlots }
+        property bool resetSlots: false
+
+        function scheduleSlots(reset) {
+            resetSlots = resetSlots || reset
+            Qt.callLater(refreshSlots)
+        }
+
+        function refreshSlots() {
+            const count = carousel.filtered.length
+            const wanted = new Set()
+            if (count > 0) {
+                for (let offset = -visibleNeighbors; offset <= visibleNeighbors; offset++) {
+                    const index = ((carousel.currentIndex + offset) % count + count) % count
+                    wanted.add(index)
+                }
+            }
+            if (resetSlots) {
+                visibleSlots.clear()
+                resetSlots = false
+            }
+            const existing = new Set()
+            for (let row = visibleSlots.count - 1; row >= 0; row--) {
+                const index = visibleSlots.get(row).wallpaperIndex
+                if (!wanted.has(index))
+                    visibleSlots.remove(row)
+                else
+                    existing.add(index)
+            }
+            for (const index of wanted) {
+                if (!existing.has(index))
+                    visibleSlots.append({wallpaperIndex: index})
+            }
+            const ids = Array.from(wanted).map(index => carousel.filtered[index])
+                .filter(entry => entry.preview === entry.id)
+                .map(entry => entry.id)
+            carousel.warmThumbnails(ids)
+        }
+
+        Component.onCompleted: scheduleSlots(true)
+        onVisibleNeighborsChanged: scheduleSlots(false)
+        Connections {
+            target: carousel
+            function onFilteredChanged() { strip.scheduleSlots(true) }
+            function onCurrentIndexChanged() { strip.scheduleSlots(false) }
+        }
 
         Repeater {
-            model: carousel.filtered
+            model: visibleSlots
 
             Loader {
                 id: slot
-                required property int index
-                required property var modelData
+                required property int wallpaperIndex
+                readonly property var entry: carousel.filtered[wallpaperIndex]
                 readonly property int distance: {
-                    const delta = index - carousel.currentIndex
+                    const delta = wallpaperIndex - carousel.currentIndex
                     const count = carousel.filtered.length
                     if (Math.abs(delta) <= count / 2)
                         return delta
@@ -343,12 +357,12 @@ FocusScope {
                 property real centerOffset: distance * strip.stride + sideOffset
                 property real emphasis: selected ? 1 : 0
 
-                active: Math.abs(distance) <= strip.visibleNeighbors
+                active: !!entry && Math.abs(distance) <= strip.visibleNeighbors
                 height: strip.height
                 width: strip.neighborWidth + (strip.activeWidth - strip.neighborWidth) * emphasis + strip.slant
                 // Keep position dependent on the animated width without restarting the slide.
                 x: (strip.width - width) / 2 + centerOffset
-                opacity: 0.65 + 0.35 * emphasis
+                opacity: strip.neighborOpacity + (1 - strip.neighborOpacity) * emphasis
                 z: selected ? 2 : 1
 
                 Behavior on centerOffset {
@@ -359,16 +373,17 @@ FocusScope {
                 }
 
                 sourceComponent: WallpaperCard {
-                    thumbnail: carousel.thumbnail(slot.modelData)
+                    thumbnail: carousel.thumbnail(slot.entry)
                     emphasis: slot.emphasis
                     imageWidth: strip.activeWidth + strip.slant
                     slant: strip.slant
+                    cornerRadius: carousel.appearance.card_radius ?? 18
                     accent: carousel.teal
-                    Accessible.name: carousel.displayTitle(slot.modelData.title)
+                    Accessible.name: carousel.displayTitle(slot.entry?.title || "")
                     Accessible.role: Accessible.Button
-                    Accessible.onPressAction: carousel.selectIndex(slot.index)
+                    Accessible.onPressAction: carousel.selectIndex(slot.wallpaperIndex)
                     onChosen: {
-                        carousel.selectIndex(slot.index)
+                        carousel.selectIndex(slot.wallpaperIndex)
                         carousel.focusSearch()
                     }
                 }
@@ -384,7 +399,7 @@ FocusScope {
         width: Math.min(parent.width - 40, 560)
         horizontalAlignment: Text.AlignHCenter
         text: carousel.status || (carousel.selected ? carousel.displayTitle(carousel.selected.title)
-                                                     : i18n("No matching wallpapers"))
+                                                     : carousel.entries.length ? i18n("No matching wallpapers") : i18n("Add images to Wallpapers-main"))
         color: "#effafa"
         textFormat: Text.PlainText
         font.pixelSize: 17
@@ -392,10 +407,26 @@ FocusScope {
         elide: Text.ElideRight
     }
 
+    QuickPaperApplyProgress {
+        id: applyProgress
+        anchors.top: wallpaperTitle.bottom
+        anchors.topMargin: 4
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(parent.width - 44, carousel.appearance.loading_width ?? 300)
+        height: 27
+        applying: carousel.applyingWallpaper
+        completed: carousel.wallpaperApplied
+        accent: carousel.teal
+        fillDuration: carousel.appearance.fill_duration ?? 3000
+        unfillDuration: carousel.appearance.unfill_duration ?? 500
+        pulseDuration: carousel.appearance.pulse_duration ?? 2000
+        barHeight: carousel.appearance.loading_height ?? 5
+    }
+
     Rectangle {
         id: searchFrame
-        anchors.top: wallpaperTitle.bottom
-        anchors.topMargin: 14
+        anchors.top: applyProgress.bottom
+        anchors.topMargin: 9
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(parent.width - 42, 390)
         height: 38
@@ -430,10 +461,10 @@ FocusScope {
             font.pixelSize: 13
             selectByMouse: true
             focus: true
-            enabled: !carousel.closeAfterSelection
+            readOnly: carousel.applyingWallpaper
             onAccepted: carousel.apply()
             Keys.onPressed: event => {
-                const step = event.modifiers & Qt.ShiftModifier ? 5 : 1
+                const step = event.modifiers & Qt.ShiftModifier ? carousel.fastJump : 1
                 switch (event.key) {
                 case Qt.Key_Left:
                 case Qt.Key_Up:
@@ -444,10 +475,10 @@ FocusScope {
                     carousel.move(step)
                     break
                 case Qt.Key_PageUp:
-                    carousel.move(-5)
+                    carousel.move(-carousel.fastJump)
                     break
                 case Qt.Key_PageDown:
-                    carousel.move(5)
+                    carousel.move(carousel.fastJump)
                     break
                 case Qt.Key_Escape:
                     carousel.cancel()
@@ -482,7 +513,7 @@ FocusScope {
         anchors.top: searchFrame.bottom
         anchors.topMargin: 10
         anchors.horizontalCenter: parent.horizontalCenter
-        text: i18n("← →  Browse    ·    Shift + ← →  Jump    ·    Enter  Apply    ·    Esc  Restore")
+        text: i18n("← →  Browse    ·    Shift + ← →  Jump    ·    Enter  Apply    ·    Esc  Close")
         color: "#b3c7cb"
         font.pixelSize: 11
         width: Math.min(parent.width - 22, implicitWidth)

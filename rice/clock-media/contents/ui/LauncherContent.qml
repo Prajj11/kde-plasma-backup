@@ -20,9 +20,20 @@ FocusScope {
     Sessions.SessionManagement { id: session }
 
     onRawQueryChanged: {
-        const match = rawQuery.match(/^>wallpaper(?:\s+(.*))?$/i)
+        const match = rawQuery.match(/^>wallpapers?(?:\s+(.*))?$/i)
         if (match)
-            wallpaperRequested(match[1] || "")
+            wallpaperCommandDelay.restart()
+        else
+            wallpaperCommandDelay.stop()
+    }
+    Timer {
+        id: wallpaperCommandDelay
+        interval: 300
+        onTriggered: {
+            const match = content.rawQuery.match(/^>wallpapers?(?:\s+(.*))?$/i)
+            if (match)
+                content.wallpaperRequested(match[1] || "")
+        }
     }
 
     function setPowerProfile(profile) {
@@ -37,7 +48,7 @@ FocusScope {
     }
 
     readonly property var allCommands: [
-        { id: "wallpaper", name: "Wallpaper", desc: "Browse the desktop wallpaper playlist", icon: "preferences-desktop-wallpaper" },
+        { id: "wallpaper", name: "Wallpaper", desc: "Browse the static wallpaper collection", icon: "preferences-desktop-wallpaper" },
         { id: "lock", name: "Lock", desc: "Lock the current session", icon: "system-lock-screen-symbolic", run: () => session.lock() },
         { id: "sleep", name: "Sleep / Suspend", desc: "Suspend the computer to RAM", icon: "system-suspend-symbolic", run: () => session.suspend() },
         { id: "logout", name: "Logout", desc: "Log out of Plasma session", icon: "system-log-out-symbolic", run: () => session.requestLogout() },

@@ -1,3 +1,5 @@
 [Glass]
-Hud=false
+Hud=true
 Tint=100
+opacityactive=96
+opacityinactive=94

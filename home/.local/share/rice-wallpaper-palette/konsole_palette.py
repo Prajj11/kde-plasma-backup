@@ -8,6 +8,8 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
+from icon_palette import update_icons
+
 GLOBALS = Path.home() / ".config/kdeglobals"
 KONSOLE = Path.home() / ".local/share/konsole"
 SCHEME = "MikuWallpaper"
@@ -57,7 +59,7 @@ def update_scheme():
     view = kde["Colors:View"]
     general = kde["General"]
     accent = rgb(general, "AccentColor", rgb(view, "DecorationFocus", (99, 210, 222)))
-    background = mix(rgb(view, "BackgroundNormal", (14, 22, 26)), accent, 0.07)
+    background = mix(rgb(view, "BackgroundNormal", (14, 22, 26)), accent, 0.14)
     foreground = readable(rgb(view, "ForegroundNormal", (224, 235, 238)), background, 7)
     base = [
         mix(background, foreground, 0.25),
@@ -99,8 +101,16 @@ def update_scheme():
     )
     path = KONSOLE / f"{SCHEME}.colorscheme"
     cursor = readable(accent, background, 4.5)
-    output = "".join(f"\x1b]{number};#{bytes(color).hex()}\x1b\\"
-                     for number, color in ((10, foreground), (11, background), (12, cursor))).encode("ascii")
+    # The default text, background and cursor, plus all 16 ANSI colors.
+    default_colors = "".join(
+        f"\x1b]{number};#{bytes(color).hex()}\x1b\\"
+        for number, color in ((10, foreground), (11, background), (12, cursor))
+    )
+    ansi_colors = "".join(
+        f"\x1b]4;{index};#{bytes(sections[f'Color{index % 8}' + ('Intense' if index >= 8 else '')]).hex()}\x1b\\"
+        for index in range(16)
+    )
+    output = (default_colors + ansi_colors).encode("ascii")
     changed = replace_if_different(path, data.encode("utf-8"))
     changed = replace_if_different(TERMINAL_COLORS, output) or changed
     if changed:
@@ -109,6 +119,7 @@ def update_scheme():
 
 
 def replace_if_different(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists() and path.read_bytes() == data:
         return False
     temporary = path.with_suffix(".tmp")
@@ -192,4 +203,17 @@ class KonsolePalette:
                 update_open_tabs(output)
         except (OSError, KeyError, configparser.Error, subprocess.SubprocessError) as error:
             print(f"Konsole palette: {error}", flush=True)
+        try:
+            kde = config()
+            kde.read(GLOBALS)
+            accent = rgb(kde["General"], "AccentColor", rgb(kde["Colors:View"], "DecorationFocus", (99, 210, 222)))
+            update_icons(kde, accent)
+        except (OSError, KeyError, ValueError, configparser.Error, GLib.Error, subprocess.SubprocessError) as error:
+            print(f"Icon palette: {error}", flush=True)
         return False
+
+
+if __name__ == "__main__":
+    # This watcher also works with Plasma's native static Image plugin.
+    palette = KonsolePalette()
+    GLib.MainLoop().run()
